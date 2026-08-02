@@ -6,7 +6,7 @@ export default defineConfig({
   brand: {
     displayName: '근로장려금 계산기',
     primaryColor: '#1971C2',
-    icon: '',
+    icon: 'https://static.toss.im/appsintoss/61245/50cd5b3d-ad47-4b82-828e-f9c5f963e90f.png',
   },
   web: { host: 'localhost', port: 5173, commands: { dev: 'vite', build: 'vite build' } },
   permissions: [],
