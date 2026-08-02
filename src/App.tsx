@@ -1,0 +1,251 @@
+import { useMemo, useState } from 'react';
+import { BannerAd } from './ads/BannerAd';
+import { AD_GROUP_ID } from './ads/config';
+import { canShowRewarded, showRewarded } from './ads/rewarded';
+import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
+import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
+
+const KEY = 'eitc.input.v1';
+const won = (n: number) => n.toLocaleString('ko-KR');
+/** 만원 단위로 짧게 — 22,000,000 → 2,200만원 */
+const man = (n: number) => `${won(Math.round(n / 10_000))}만원`;
+
+function load(): Input | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as Input) : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(v: Input): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(v));
+  } catch {
+    /* 무시 */
+  }
+}
+
+/** 로컬 자정 기준 D-day. toISOString()은 UTC로 밀려 하루 어긋난다. */
+function dday(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  const target = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
+}
+
+const HOUSEHOLDS: Household[] = ['single', 'singleEarner', 'dualEarner'];
+
+export function App() {
+  const saved = load();
+  // 기본값을 채워 두어 열자마자 결과가 보인다
+  const [input, setInput] = useState<Input>(
+    saved ?? { household: 'singleEarner', income: 20_000_000, property: 100_000_000, children: 1 }
+  );
+  const [bonus, setBonus] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const patch = (p: Partial<Input>) => {
+    const next = { ...input, ...p };
+    setInput(next);
+    save(next);
+  };
+
+  const out = useMemo(() => calc(input), [input]);
+  const table = EITC[input.household];
+
+  // 신청 창구 중 아직 마감 전인 것들
+  const upcoming = SCHEDULE.map((s) => ({ ...s, d: dday(s.applyTo) }))
+    .filter((s) => s.d >= 0)
+    .sort((a, b) => a.d - b.d);
+  const next = upcoming[0];
+
+  const unlock = () => {
+    if (bonus || loading) return;
+    setLoading(true);
+    showRewarded({ onReward: () => setBonus(true), onClose: () => setLoading(false) });
+  };
+
+  return (
+    <div className="app">
+      <header>
+        <h1 className="hdr-title">근로장려금 계산기</h1>
+        <p className="hdr-sub">가구 유형과 소득만 넣으면 예상 수령액을 알려드려요.</p>
+      </header>
+
+      {next && (
+        <section className="hero">
+          <span className="hero-cap">다음 신청 기간</span>
+          <span className="hero-title">{next.label}</span>
+          <span className="hero-dday">
+            {dday(next.applyFrom) > 0 ? `${dday(next.applyFrom)}일 뒤 시작` : `마감까지 ${next.d}일`}
+          </span>
+          <span className="hero-meta">
+            {next.applyFrom.replace(/-/g, '.')} ~ {next.applyTo.replace(/-/g, '.')}
+          </span>
+        </section>
+      )}
+
+      <section className="panel">
+        <h2 className="panel-title">가구 유형</h2>
+        <div className="chips">
+          {HOUSEHOLDS.map((h) => (
+            <button
+              key={h}
+              className={`chip${input.household === h ? ' on' : ''}`}
+              onClick={() => patch({ household: h })}
+              aria-pressed={input.household === h}
+            >
+              {HOUSEHOLD_LABEL[h]}
+            </button>
+          ))}
+        </div>
+        <p className="note">{HOUSEHOLD_HELP[input.household]}</p>
+        <p className="disclaimer">
+          소득 상한 {man(table.incomeCap)} 미만 · 최대 {man(table.maxPayout)}
+        </p>
+      </section>
+
+      <section className="panel">
+        <label className="field">
+          <span className="field-label">총급여액등 (연간)</span>
+          <span className="field-wrap">
+            <input
+              className="field-input"
+              inputMode="numeric"
+              value={input.income === 0 ? '' : won(input.income)}
+              onChange={(e) => patch({ income: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
+              aria-label="총급여액등"
+            />
+            <span className="suffix">원</span>
+          </span>
+        </label>
+        <input
+          className="slider"
+          type="range"
+          min={0}
+          max={table.incomeCap}
+          step={100_000}
+          value={Math.min(input.income, table.incomeCap)}
+          onChange={(e) => patch({ income: Number(e.target.value) })}
+          aria-label="총급여액등 조절"
+        />
+
+        <label className="field">
+          <span className="field-label">가구원 재산 합계</span>
+          <span className="field-wrap">
+            <input
+              className="field-input"
+              inputMode="numeric"
+              value={input.property === 0 ? '' : won(input.property)}
+              onChange={(e) =>
+                patch({ property: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })
+              }
+              aria-label="재산 합계"
+            />
+            <span className="suffix">원</span>
+          </span>
+        </label>
+
+        {input.household !== 'single' && (
+          <div className="field">
+            <span className="field-label">부양자녀 수</span>
+            <div className="chips">
+              {[0, 1, 2, 3, 4].map((c) => (
+                <button
+                  key={c}
+                  className={`chip${input.children === c ? ' on' : ''}`}
+                  onClick={() => patch({ children: c })}
+                >
+                  {c}명
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {out.blockers.length > 0 ? (
+        <section className="panel warn">
+          <h2 className="panel-title">지금 조건으로는 대상이 아니에요</h2>
+          {out.blockers.includes('income') && (
+            <p className="note">
+              총급여액등이 {HOUSEHOLD_LABEL[input.household]} 상한인 {man(table.incomeCap)}{' '}
+              이상이에요.
+            </p>
+          )}
+          {out.blockers.includes('property') && (
+            <p className="note">
+              가구원 재산 합계가 {man(PROPERTY_LIMIT)} 이상이면 지급되지 않아요.
+            </p>
+          )}
+        </section>
+      ) : (
+        <section className="panel">
+          <div className="result">
+            <span className="result-title">예상 수령액</span>
+            <span className="result-big">{won(out.total)}원</span>
+            <div className="result-rows">
+              <div className="result-row">
+                <span>근로장려금</span>
+                <span>{won(out.eitc)}원</span>
+              </div>
+              {out.childCredit > 0 && (
+                <div className="result-row">
+                  <span>자녀장려금 {input.children}명</span>
+                  <span>{won(out.childCredit)}원</span>
+                </div>
+              )}
+            </div>
+          </div>
+          {out.halved && (
+            <p className="note" style={{ color: 'var(--danger)' }}>
+              재산이 {man(PROPERTY_HALVE_FROM)} 이상 {man(PROPERTY_LIMIT)} 미만이라 산정액의
+              50%만 지급돼요.
+            </p>
+          )}
+          <p className="note">
+            총급여액등이 {man(out.bestFrom)}~{man(out.bestTo)}일 때 최대 {man(out.maxPayout)}을
+            받아요. 그보다 적어도, 많아도 금액이 줄어듭니다.
+          </p>
+        </section>
+      )}
+
+      {canShowRewarded() && !bonus && (
+        <button className="bonus-cta" onClick={unlock} disabled={loading}>
+          {loading ? '광고 확인 중' : '광고 보고 신청 창구 전체 일정 보기'}
+        </button>
+      )}
+      {bonus && (
+        <section className="panel">
+          <h2 className="panel-title">신청 창구 전체</h2>
+          <ul className="list">
+            {SCHEDULE.map((s) => (
+              <li key={s.kind} className="evt">
+                <div className="evt-head">
+                  <span className="evt-title">{s.label}</span>
+                </div>
+                <span className="evt-date">
+                  {s.applyFrom.replace(/-/g, '.')} ~ {s.applyTo.replace(/-/g, '.')} · 지급 {s.payBy}
+                </span>
+                <p className="evt-what">{s.note}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="disclaimer">
+        국세청이 공개한 산정식으로 계산한 <b>예상액</b>이에요. 실제 결정액은 시행령 별표의
+        구간별 산정표를 적용해 이 값과 다를 수 있고, 소득·재산 자료도 국세청 확인 기준을
+        따릅니다. 반기신청은 근로소득만 있는 경우에만 가능하고, 상반기분은 연간 산정액의
+        35%가 먼저 지급돼요. 정확한 금액과 자격은 홈택스에서 확인해 주세요.
+      </p>
+
+      {/* 배너는 sticky라 마지막에 와야 화면 하단에 붙는다 */}
+      <BannerAd adGroupId={AD_GROUP_ID} />
+    </div>
+  );
+}
