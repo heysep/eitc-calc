@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
-import { bumpInterstitial } from './ads/interstitial';
+import { bumpInterstitialSettled } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
 import { Icon } from './components/icons';
 import { copyText } from './share';
@@ -55,6 +55,9 @@ export function App() {
     const next = { ...input, ...p };
     setInput(next);
     save(next);
+    // 조건을 바꿔가며 탐색하는 사람에게만, 세 번째 조작이 끝난 뒤 세션 1회.
+    // 결과 자체는 열자마자 기본값으로 보이므로 첫 답을 막지 않는다.
+    bumpInterstitialSettled(3);
   };
 
   const out = useMemo(() => calc(input), [input]);
@@ -236,7 +239,6 @@ export function App() {
               );
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
-              bumpInterstitial(2);
             }}
           >
             <Icon name={copied ? 'check' : 'copy'} size={18} />
