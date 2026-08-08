@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
+import { bumpInterstitial } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
+import { Icon } from './components/icons';
+import { copyText } from './share';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
 
@@ -46,6 +49,7 @@ export function App() {
   );
   const [bonus, setBonus] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const patch = (p: Partial<Input>) => {
     const next = { ...input, ...p };
@@ -210,6 +214,34 @@ export function App() {
             총급여액등이 {man(out.bestFrom)}~{man(out.bestTo)}일 때 최대 {man(out.maxPayout)}을
             받아요. 그보다 적어도, 많아도 금액이 줄어듭니다.
           </p>
+
+          {/*
+            결과를 본 뒤의 2차 행동. 이전에는 결과 아래에 리워드 CTA밖에 없어서
+            사용자가 할 게 없었고, 전면광고를 걸 지점도 없었다.
+            전면광고는 여기서만 뜬다 — 결과는 이미 위에 전부 표시된 뒤다.
+          */}
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              copyText(
+                [
+                  `예상 수령액 ${won(out.total)}원`,
+                  `근로장려금 ${won(out.eitc)}원${out.childCredit > 0 ? ` · 자녀장려금 ${won(out.childCredit)}원` : ''}`,
+                  `${HOUSEHOLD_LABEL[input.household]} 기준`,
+                  // intoss:// 딥링크는 카톡 등에 붙여넣으면 탭이 되지 않는다.
+                  // 붙여넣은 사람이 실제로 찾아올 수 있는 문구여야 유입으로 이어진다.
+                  `토스에서 '근로장려금 계산기' 검색`,
+                ].join('\n')
+              );
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+              bumpInterstitial(2);
+            }}
+          >
+            <Icon name={copied ? 'check' : 'copy'} size={18} />
+            {copied ? '복사했어요' : '결과 복사하기'}
+          </button>
         </section>
       )}
 
