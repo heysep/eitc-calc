@@ -3,6 +3,7 @@ import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
 import { bumpInterstitialSettled } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
+import { CrossPromo } from './components/CrossPromo';
 import { Icon } from './components/icons';
 import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
@@ -303,6 +304,15 @@ export function App() {
           </ul>
         </section>
       )}
+
+      <CrossPromo
+        items={[
+          { appName: 'mynetpay', label: '내 연봉 실수령액 확인하기' },
+          { appName: 'jeokgeummate', label: '적금 만기에 얼마 받는지 보기' },
+          { appName: 'taxcalendar', label: '다가오는 세금 납부일 보기' },
+          { appName: 'dividendcalendar', label: '배당금 입금일 확인하기' },
+        ]}
+      />
 
       <p className="disclaimer">
         국세청이 공개한 산정식으로 계산한 <b>예상액</b>이에요. 실제 결정액은 시행령 별표의

@@ -217,3 +217,13 @@ ul, ol { list-style: none; }
 .evt-agency { font-size: 11px; color: var(--dim); }
 
 .panel.warn { border-color: var(--danger); }
+
+/* 함께 확인해 보세요 — 인접 앱으로 보내는 리스트 */
+.promo { list-style: none; margin: 0; padding: 0; }
+.promo li + li { border-top: 1px solid var(--line, #e5e8eb); }
+.promo-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 14px 2px; background: none; border: none; cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 500; text-align: left; color: inherit;
+}
+.promo-chev { flex: none; opacity: 0.45; font-size: 20px; line-height: 1; }
