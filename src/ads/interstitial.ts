@@ -1,13 +1,18 @@
 import { loadFullScreenAd, showFullScreenAd } from '@apps-in-toss/web-framework';
+import { FULLSCREEN_AD_ID } from './config';
 
 /**
- * 토스 전면(영상) 광고. VITE_FULLSCREEN_AD_ID로 그룹 ID 주입.
+ * 토스 전면(영상) 광고. 그룹 ID는 config.ts에서 가져온다.
  * ID 미발급/미지원/실패는 전부 흡수 — 광고 없이 그대로 진행한다.
  *
  * 빈도 정책: 사용자의 능동 액션 N회째에 1번, 세션당 최대 1회.
  * 진입 즉시 전면광고는 이탈·심사 리스크가 커서 쓰지 않는다.
+ *
+ * ⚠️ 여기서 `import.meta.env`를 직접 읽지 말 것. config.ts에는 하드코딩 기본값이
+ * 있는데 이 모듈만 env를 직접 읽고 있었고, 저장소에 `.env`가 없어서 이 체크아웃에서
+ * 재빌드하면 전면 광고가 조용히 죽는 상태였다. 전면이 이 앱 광고 수익의 70%다.
  */
-const FS_AD_ID = (import.meta.env.VITE_FULLSCREEN_AD_ID as string | undefined) ?? '';
+const FS_AD_ID = FULLSCREEN_AD_ID;
 const SESSION_CAP = 1;
 let shownCount = 0;
 let actionCount = 0;

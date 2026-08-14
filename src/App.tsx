@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
-import { bumpInterstitialSettled } from './ads/interstitial';
+import { bumpInterstitial } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
 import { CrossPromo } from './components/CrossPromo';
 import { Icon } from './components/icons';
@@ -58,9 +58,17 @@ export function App() {
     const next = { ...input, ...p };
     setInput(next);
     save(next);
-    // 조건을 바꿔가며 탐색하는 사람에게만, 세 번째 조작이 끝난 뒤 세션 1회.
-    // 결과 자체는 열자마자 기본값으로 보이므로 첫 답을 막지 않는다.
-    bumpInterstitialSettled(3);
+    /*
+      ❌ 여기 있던 bumpInterstitialSettled(3)을 걷어냈다.
+
+      가구유형 칩·자녀 수 칩·소득 슬라이더가 전부 이 함수를 지나므로, 값을 세 번
+      바꾸면 사용자가 아무 전환도 누르지 않았는데 900ms 뒤 광고가 저절로 떴다.
+      "입력 중"이면서 동시에 "횟수를 세서 문턱을 넘으면 뜨는 구조" — 같은
+      워크스페이스의 청년미래적금이 정확히 이 형태로 반려됐다(심사건 20260812-7).
+
+      전면은 이제 결과를 다 본 뒤의 명시적 행동(결과 복사하기)에서만 뜬다.
+      아래 주석이 원래부터 그렇게 하겠다고 적어 뒀는데 코드가 따라가지 않았다.
+    */
   };
 
   const out = useMemo(() => calc(input), [input]);
@@ -242,6 +250,9 @@ export function App() {
               );
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
+              // 결과를 다 보고 복사까지 끝낸 직후 = 서브태스크 경계.
+              // 이 앱에서 전면광고가 뜨는 유일한 지점이다(세션 1회).
+              bumpInterstitial(1);
             }}
           >
             <Icon name={copied ? 'check' : 'copy'} size={18} />
