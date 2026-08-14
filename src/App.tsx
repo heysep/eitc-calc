@@ -5,6 +5,7 @@ import { bumpInterstitialSettled } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
 import { Icon } from './components/icons';
 import { copyText } from './share';
+import { isNotifySupported, requestNotifyAgreement } from './notify';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
 
@@ -50,6 +51,7 @@ export function App() {
   const [bonus, setBonus] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [notifyHidden, setNotifyHidden] = useState(false);
 
   const patch = (p: Partial<Input>) => {
     const next = { ...input, ...p };
@@ -244,6 +246,37 @@ export function App() {
             <Icon name={copied ? 'check' : 'copy'} size={18} />
             {copied ? '복사했어요' : '결과 복사하기'}
           </button>
+        </section>
+      )}
+
+      {/*
+        알림 제안. 진입 직후가 아니라 **결과를 본 직후**에, 인라인으로, 거절 버튼과 함께 띄운다.
+        진입 직후 바텀시트는 심사 반려 사유이고, 알림 동의 요청도 거기에 포함된다.
+      */}
+      {!notifyHidden && isNotifySupported() && (
+        <section className="panel">
+          <h2 className="panel-title">신청 기간에 알려드릴까요?</h2>
+          <p className="note">
+            반기신청은 9월 1일부터 15일까지예요. 시작하는 날과 마감 전에 알려드릴게요.
+          </p>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button
+              type="button"
+              className="btn"
+              style={{ flex: 1 }}
+              onClick={() => requestNotifyAgreement(() => setNotifyHidden(true))}
+            >
+              알림 받기
+            </button>
+            <button
+              type="button"
+              className="btn"
+              style={{ flex: 1, opacity: 0.65 }}
+              onClick={() => setNotifyHidden(true)}
+            >
+              괜찮아요
+            </button>
+          </div>
         </section>
       )}
 
