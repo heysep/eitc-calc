@@ -14,6 +14,23 @@ import { FULLSCREEN_AD_ID } from './config';
  */
 const FS_AD_ID = FULLSCREEN_AD_ID;
 const SESSION_CAP = 1;
+
+/**
+ * 진입 직후 노출을 막는 시간 안전판.
+ *
+ * 액션 문턱만으로는 "앱을 열자마자 슬라이더를 한 번 만지는" 사람을 못 막는다.
+ * 같은 워크스페이스의 청년미래적금이 정확히 이 형태로 반려됐다
+ * ("미니앱 접속 직후 바텀시트가 바로 노출돼요", 심사건 20260812-7) —
+ * 첫 렌더에서 카운트가 올라가 몇 초 만에 광고가 떴다.
+ *
+ * 도구형 미니앱은 세션이 30초~2분이라 60초를 강제하면 전면이 거의 안 뜬다.
+ * 도달 경로는 액션 문턱(threshold)이 정하고, 시간은 진입 직후만 잘라내는
+ * 하한으로 짧게 둔다. 가구유형·자녀 수·소득을 세 번 바꾸는 데는 8초보다 오래 걸리므로
+ * 실사용자의 노출은 줄지 않는다.
+ */
+const MIN_MS_IN_SESSION = 8_000;
+
+let sessionStartedAt = Date.now();
 let shownCount = 0;
 let actionCount = 0;
 
@@ -52,6 +69,8 @@ function play(): void {
 export function bumpInterstitial(threshold: number): void {
   actionCount++;
   if (shownCount >= SESSION_CAP || actionCount < threshold) return;
+  // 진입 직후 구간에 걸린 액션은 버리지 않고 미룬다 — 카운트는 남고 노출만 다음 액션으로.
+  if (Date.now() - sessionStartedAt < MIN_MS_IN_SESSION) return;
   shownCount++;
   play();
 }
@@ -78,6 +97,7 @@ export function bumpInterstitialSettled(threshold: number, delay = 900): void {
 
 /** 테스트용 — 모듈 카운터를 초기 상태로 되돌린다. */
 export function __resetInterstitial(): void {
+  sessionStartedAt = Date.now();
   shownCount = 0;
   actionCount = 0;
   if (settleTimer !== undefined) clearTimeout(settleTimer);

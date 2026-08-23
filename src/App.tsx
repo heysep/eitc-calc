@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
-import { bumpInterstitial } from './ads/interstitial';
+import { bumpInterstitial, bumpInterstitialSettled } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
 import { CrossPromo } from './components/CrossPromo';
 import { Icon } from './components/icons';
@@ -59,16 +59,23 @@ export function App() {
     setInput(next);
     save(next);
     /*
-      ❌ 여기 있던 bumpInterstitialSettled(3)을 걷어냈다.
+      전면광고 트리거. 2026-08-23 복구.
 
-      가구유형 칩·자녀 수 칩·소득 슬라이더가 전부 이 함수를 지나므로, 값을 세 번
-      바꾸면 사용자가 아무 전환도 누르지 않았는데 900ms 뒤 광고가 저절로 떴다.
-      "입력 중"이면서 동시에 "횟수를 세서 문턱을 넘으면 뜨는 구조" — 같은
-      워크스페이스의 청년미래적금이 정확히 이 형태로 반려됐다(심사건 20260812-7).
+      경위: c4633a5(08-15 작성, 08-21 16:46 라이브)에서 이 호출을 걷어내고 전면을
+      "결과 복사하기" 한 곳으로만 옮겼다. 결과 복사는 하루 6명이 누른다 —
+      전면 요청이 199 → 6 건이 됐고, 체결률(0.52~0.63)은 그대로인 채 요청만 죽었다.
+      전면이 이 앱 광고 수익의 80%(7일 44,557원 중 35,869원, eCPM 6만원대)라
+      1인당 매출이 13.5원 → 3.2원으로 떨어졌다. 하루 약 4,300원 손실.
 
-      전면은 이제 결과를 다 본 뒤의 명시적 행동(결과 복사하기)에서만 뜬다.
-      아래 주석이 원래부터 그렇게 하겠다고 적어 뒀는데 코드가 따라가지 않았다.
+      되돌리는 대신 새 노출 지점을 찾는 안을 먼저 검토했으나, 이 앱은 결과가
+      실시간 계산이라 "계산 완료" 전환 자체가 없어 도달량 있는 대안이 없었다.
+
+      알려진 위험: 입력 중 자동 노출은 청년미래적금이 반려된 형태다(심사건 20260812-7).
+      그 반려의 실제 원인은 "첫 렌더에서 카운트가 올라가 슬라이더를 한 번만 만져도
+      몇 초 만에 광고가 떴다"는 것이므로, interstitial.ts 에 진입 후 8초 하한을
+      두어 그 구간을 잘라냈다. 문턱 3회는 그대로다.
     */
+    bumpInterstitialSettled(3);
   };
 
   const out = useMemo(() => calc(input), [input]);
