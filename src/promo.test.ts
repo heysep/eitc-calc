@@ -206,6 +206,12 @@ describe('배선', () => {
     expect(PROMO_SETTLE_MS).toBeGreaterThan(1_000);
   });
 
+  it('기본 총급여 그대로면 «내 총급여로 바꿔 보세요»를 띄우고, 총급여를 만지면 내린다 — 보상 문구는 화면에 없다', () => {
+    const app = read('./App.tsx');
+    expect(app).toMatch(/input\.income === DEFAULT_INCOME && !incomeTouched && <p className="note">내 총급여로 바꿔 보세요<\/p>/);
+    expect(app).toMatch(/if \(p\.income !== undefined\) setIncomeTouched\(true\)/);
+  });
+
   it('지급 결과로 화면을 바꾸지 않는다 — 알림은 토스 토스트', () => {
     expect(read('./App.tsx')).not.toMatch(/await\s+notePromo|promoDone|setPromo/);
   });

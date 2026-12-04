@@ -8,7 +8,7 @@ import { Icon } from './components/icons';
 import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
 import { maybeAskReviewSettled, noteRewardedClosed } from './review';
-import { notePromoIncomeSettled } from './promo';
+import { DEFAULT_INCOME, notePromoIncomeSettled } from './promo';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
@@ -56,11 +56,14 @@ export function App() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notifyHidden, setNotifyHidden] = useState(false);
+  // 총급여를 이번 세션에 직접 만졌나 — 안 만졌고 기본값 그대로면 «내 값으로 바꿔 보라»는 한 줄을 띄운다
+  const [incomeTouched, setIncomeTouched] = useState(false);
 
   const patch = (p: Partial<Input>) => {
     const next = { ...input, ...p };
     setInput(next);
     save(next);
+    if (p.income !== undefined) setIncomeTouched(true);
     /*
       전면광고 트리거. 2026-08-23 복구.
 
@@ -174,6 +177,8 @@ export function App() {
           onChange={(e) => patch({ income: Number(e.target.value) })}
           aria-label="총급여액등 조절"
         />
+        {/* 혜택탭 미션(총급여를 자기 값으로 바꾸기)을 화면에서 알 수 있게. 보상 이야기는 하지 않는다 — 프로모션 전후 언제 떠도 맞는 말 */}
+        {input.income === DEFAULT_INCOME && !incomeTouched && <p className="note">내 총급여로 바꿔 보세요</p>}
 
         <label className="field">
           <span className="field-label">가구원 재산 합계</span>
