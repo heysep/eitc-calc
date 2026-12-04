@@ -8,6 +8,7 @@ import { Icon } from './components/icons';
 import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
 import { maybeAskReviewSettled, noteRewardedClosed } from './review';
+import { notePromoIncomeSettled } from './promo';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
@@ -81,6 +82,9 @@ export function App() {
     // 다시 찾아온 사람이 값을 만져 결과를 다시 본 순간에 리뷰를 한 번 청한다(세션 1회, 첫 방문 제외).
     // 같은 조작에서 전면이 뜨면 리뷰는 물러난다 — 조건은 review.ts.
     maybeAskReviewSettled();
+    // 행동 보상형 프로모션(토스 포인트 5원, 1인 1회) — 총급여를 직접 바꾼 조작이 멈춘 뒤 한 번 본다.
+    // 광고 호출 두 줄 뒤에 붙을 뿐 그 순서·문턱과 무관하다. 지급 알림은 토스가 띄운다 — 조건은 promo.ts.
+    if (p.income !== undefined) notePromoIncomeSettled(next.income);
   };
 
   const out = useMemo(() => calc(input), [input]);
