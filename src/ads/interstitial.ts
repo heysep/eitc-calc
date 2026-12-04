@@ -28,11 +28,17 @@ const SESSION_CAP = 1;
  * 하한으로 짧게 둔다. 가구유형·자녀 수·소득을 세 번 바꾸는 데는 8초보다 오래 걸리므로
  * 실사용자의 노출은 줄지 않는다.
  */
-const MIN_MS_IN_SESSION = 8_000;
+export const MIN_MS_IN_SESSION = 8_000;
 
 let sessionStartedAt = Date.now();
 let shownCount = 0;
 let actionCount = 0;
+let shownAt: number | null = null;
+
+/** 전면을 띄운 뒤 지난 시간. 이번 세션에 안 띄웠으면 null — 리뷰 요청이 광고 직후를 피하는 데 쓴다. */
+export function msSinceInterstitial(): number | null {
+  return shownAt === null ? null : Date.now() - shownAt;
+}
 
 function play(): void {
   if (!FS_AD_ID) return;
@@ -72,6 +78,7 @@ export function bumpInterstitial(threshold: number): void {
   // 진입 직후 구간에 걸린 액션은 버리지 않고 미룬다 — 카운트는 남고 노출만 다음 액션으로.
   if (Date.now() - sessionStartedAt < MIN_MS_IN_SESSION) return;
   shownCount++;
+  shownAt = Date.now();
   play();
 }
 
@@ -100,6 +107,7 @@ export function __resetInterstitial(): void {
   sessionStartedAt = Date.now();
   shownCount = 0;
   actionCount = 0;
+  shownAt = null;
   if (settleTimer !== undefined) clearTimeout(settleTimer);
   settleTimer = undefined;
 }

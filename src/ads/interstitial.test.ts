@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __resetInterstitial, bumpInterstitialSettled } from './interstitial';
+import { MIN_MS_IN_SESSION, __resetInterstitial, bumpInterstitialSettled } from './interstitial';
 
 /**
  * play()는 광고 ID가 없으면 즉시 return하므로 실제 SDK 호출은 일어나지 않는다.
@@ -27,12 +27,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/**
- * interstitial.ts 의 MIN_MS_IN_SESSION 과 같은 값.
- * 저기를 바꾸면 여기도 바꿔야 한다 — 상수를 export 하지 않는 이유는
- * 이 값이 광고 모듈 내부 정책이지 호출부가 알 필요가 있는 값이 아니어서다.
- */
-const MIN_MS_IN_SESSION = 8_000;
+// MIN_MS_IN_SESSION 은 2026-12-04 부터 export 한다 — 리뷰 요청(review.ts)이 같은 진입 가드를 쓴다.
 
 /** 진입 직후 가드를 넘긴 상태로 만든다. */
 function pastEntryGuard() {

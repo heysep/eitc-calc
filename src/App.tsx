@@ -7,6 +7,8 @@ import { CrossPromo } from './components/CrossPromo';
 import { Icon } from './components/icons';
 import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
+import { maybeAskReviewSettled, noteRewardedClosed } from './review';
+import { notifyNote } from './core/notifyNote';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
 
@@ -76,6 +78,9 @@ export function App() {
       두어 그 구간을 잘라냈다. 문턱 3회는 그대로다.
     */
     bumpInterstitialSettled(3);
+    // 다시 찾아온 사람이 값을 만져 결과를 다시 본 순간에 리뷰를 한 번 청한다(세션 1회, 첫 방문 제외).
+    // 같은 조작에서 전면이 뜨면 리뷰는 물러난다 — 조건은 review.ts.
+    maybeAskReviewSettled();
   };
 
   const out = useMemo(() => calc(input), [input]);
@@ -90,7 +95,13 @@ export function App() {
   const unlock = () => {
     if (bonus || loading) return;
     setLoading(true);
-    showRewarded({ onReward: () => setBonus(true), onClose: () => setLoading(false) });
+    showRewarded({
+      onReward: () => setBonus(true),
+      onClose: () => {
+        setLoading(false);
+        noteRewardedClosed();
+      },
+    });
   };
 
   return (
@@ -272,27 +283,20 @@ export function App() {
         알림 제안. 진입 직후가 아니라 **결과를 본 직후**에, 인라인으로, 거절 버튼과 함께 띄운다.
         진입 직후 바텀시트는 심사 반려 사유이고, 알림 동의 요청도 거기에 포함된다.
       */}
-      {!notifyHidden && isNotifySupported() && (
+      {/* 문구는 다음 신청 창구에서 만든다 — core/notifyNote.ts. 약속한 날짜마다 콘솔 발송 예약이 필요하다(notify.ts). */}
+      {!notifyHidden && isNotifySupported() && next && (
         <section className="panel">
           <h2 className="panel-title">신청 기간에 알려드릴까요?</h2>
-          <p className="note">
-            반기신청은 9월 1일부터 15일까지예요. 시작하는 날과 마감 전에 알려드릴게요.
-          </p>
-          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <p className="note">{notifyNote(next, new Date())}</p>
+          <div className="notify-actions">
             <button
               type="button"
-              className="btn"
-              style={{ flex: 1 }}
+              className="btn-primary"
               onClick={() => requestNotifyAgreement(() => setNotifyHidden(true))}
             >
               알림 받기
             </button>
-            <button
-              type="button"
-              className="btn"
-              style={{ flex: 1, opacity: 0.65 }}
-              onClick={() => setNotifyHidden(true)}
-            >
+            <button type="button" className="btn-ghost" onClick={() => setNotifyHidden(true)}>
               괜찮아요
             </button>
           </div>

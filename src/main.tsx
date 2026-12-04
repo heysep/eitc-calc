@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
 import { initAds } from './ads/BannerAd';
+import { recordVisit } from './review';
+
+recordVisit();
 
 /*
   화면을 먼저 그리고, 광고 SDK는 그 뒤에 붙인다.
