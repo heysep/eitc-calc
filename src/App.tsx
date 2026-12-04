@@ -8,7 +8,7 @@ import { Icon } from './components/icons';
 import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
 import { maybeAskReviewSettled, noteRewardedClosed } from './review';
-import { notifyNote } from './core/notifyNote';
+import { nextSemiannual, notifyNote } from './core/notifyNote';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
 
@@ -91,6 +91,8 @@ export function App() {
     .filter((s) => s.d >= 0)
     .sort((a, b) => a.d - b.d);
   const next = upcoming[0];
+  // 알림 카드는 반기신청만 약속한다 — 알림동의문(115356)의 범위가 반기신청이다.
+  const nextHalf = nextSemiannual(SCHEDULE, new Date());
 
   const unlock = () => {
     if (bonus || loading) return;
@@ -283,11 +285,11 @@ export function App() {
         알림 제안. 진입 직후가 아니라 **결과를 본 직후**에, 인라인으로, 거절 버튼과 함께 띄운다.
         진입 직후 바텀시트는 심사 반려 사유이고, 알림 동의 요청도 거기에 포함된다.
       */}
-      {/* 문구는 다음 신청 창구에서 만든다 — core/notifyNote.ts. 약속한 날짜마다 콘솔 발송 예약이 필요하다(notify.ts). */}
-      {!notifyHidden && isNotifySupported() && next && (
+      {/* 문구는 다음 반기신청 창구에서 만든다 — core/notifyNote.ts. 약속한 시각마다 콘솔 발송 예약이 필요하다(notify.ts). */}
+      {!notifyHidden && isNotifySupported() && nextHalf && (
         <section className="panel">
           <h2 className="panel-title">신청 기간에 알려드릴까요?</h2>
-          <p className="note">{notifyNote(next, new Date())}</p>
+          <p className="note">{notifyNote(nextHalf, new Date())}</p>
           <div className="notify-actions">
             <button
               type="button"

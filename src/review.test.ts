@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MIN_MS_IN_SESSION } from './ads/interstitial';
 import { REVIEW_AD_COOLDOWN_MS, canAskReview, latestAdGap } from './review';
-import { notifyNote } from './core/notifyNote';
+import { nextSemiannual, notifyNote } from './core/notifyNote';
+import { TEMPLATE_CODE } from './notify';
 import { SCHEDULE } from './core/eitc';
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), 'utf8');
@@ -68,34 +69,46 @@ describe('리뷰 배선', () => {
   });
 });
 
-describe('알림 카드 문구', () => {
+describe('알림 카드 문구 — 알림동의문 115356(반기신청: 시작일·마감 사흘 전·마감 당일 09시) 범위 안에서만', () => {
   const h2 = SCHEDULE.find((s) => s.kind === 'semiannual-h2')!;
-  const reg = SCHEDULE.find((s) => s.kind === 'regular-2027')!;
 
-  it('지난 9월 반기신청을 약속하지 않는다 — 12월에는 3월 하반기분을 말한다', () => {
+  it('지난 9월 반기신청을 약속하지 않는다 — 12월에는 3월 하반기분과 세 시점을 말한다', () => {
     const t = notifyNote(h2, new Date(2026, 11, 4));
     expect(t).toBe(
-      '반기신청 하반기분 기간은 2027년 3월 1일부터 15일까지예요. 시작하는 날과 마감 사흘 전에 토스 알림으로 알려드릴게요.'
+      '반기신청 하반기분 기간은 2027년 3월 1일부터 15일까지예요. 시작하는 날, 마감 사흘 전, 마감 당일 오전 9시에 토스 알림으로 알려드릴게요.'
     );
     expect(t).not.toMatch(/9월/);
   });
 
-  it('기간 중에는 마감만 말한다', () => {
+  it('기간 중에는 남은 두 시점만, 마감 사흘 전이 지나면 마감 당일만 말한다', () => {
     expect(notifyNote(h2, new Date(2027, 2, 5))).toBe(
-      '지금 반기신청 하반기분 기간이에요. 3월 15일 마감 사흘 전에 토스 알림으로 알려드릴게요.'
+      '지금 반기신청 하반기분 기간이에요(3월 15일 마감). 마감 사흘 전과 마감 당일 오전 9시에 토스 알림으로 알려드릴게요.'
+    );
+    expect(notifyNote(h2, new Date(2027, 2, 13))).toBe(
+      '지금 반기신청 하반기분 기간이에요(3월 15일 마감). 마감 당일 오전 9시에 토스 알림으로 알려드릴게요.'
     );
   });
 
-  it('같은 해면 연도를 빼고, 정기신청도 같은 모양으로 나온다', () => {
-    expect(notifyNote(reg, new Date(2027, 3, 1))).toBe(
-      '정기신청 기간은 5월 1일부터 31일까지예요. 시작하는 날과 마감 사흘 전에 토스 알림으로 알려드릴게요.'
-    );
+  it('정기신청은 동의 범위 밖이라 카드가 고르지 않는다', () => {
+    expect(nextSemiannual(SCHEDULE, new Date(2026, 11, 4))?.kind).toBe('semiannual-h2');
+    // 3월 반기신청이 끝나면 남은 건 5월 정기신청뿐 — 카드는 숨는다
+    expect(nextSemiannual(SCHEDULE, new Date(2027, 2, 16))).toBe(null);
   });
 
-  it('카드는 다음 창구가 있을 때만 뜬다 — 문구가 SCHEDULE 에서 나온다', () => {
+  it('카드는 다음 반기신청이 있을 때만 뜬다', () => {
     const app = read('./App.tsx');
-    expect(app).toMatch(/isNotifySupported\(\) && next &&/);
+    expect(app).toMatch(/isNotifySupported\(\) && nextHalf &&/);
     expect(app).not.toMatch(/9월 1일부터 15일까지/);
+  });
+});
+
+describe('알림 동의 코드', () => {
+  it('콘솔이 붙이는 앱 접두어(eitc-)로 시작하고, 3월 발송 중 가장 늦은 건(마감 당일)을 가리킨다', () => {
+    expect(TEMPLATE_CODE.startsWith('eitc-')).toBe(true);
+    expect(TEMPLATE_CODE).toBe('eitc-h2-2027-close');
+    // 카드가 약속하는 마지막 시점(마감 당일)과 같은 반기다
+    const h2 = SCHEDULE.find((s) => s.kind === 'semiannual-h2')!;
+    expect(h2.applyTo).toBe('2027-03-15');
   });
 });
 
