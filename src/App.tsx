@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
 import { bumpInterstitial, bumpInterstitialSettled } from './ads/interstitial';
@@ -9,6 +9,7 @@ import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
 import { maybeAskReviewSettled, noteRewardedClosed } from './review';
 import { notePromoAgreement } from './promo';
+import { PROMO_DEBUG, onPromoDebug } from './promoDebug';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
@@ -56,6 +57,11 @@ export function App() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notifyHidden, setNotifyHidden] = useState(false);
+  // 시험 번들에서만 — 알림 동의 → 지급 과정 한 줄(promoDebug.ts). 검수 번들에서는 PROMO_DEBUG 가 false 로 접힌다
+  const [promoTrace, setPromoTrace] = useState('');
+  useEffect(() => {
+    if (PROMO_DEBUG) onPromoDebug(setPromoTrace);
+  }, []);
 
   const patch = (p: Partial<Input>) => {
     const next = { ...input, ...p };
@@ -109,6 +115,7 @@ export function App() {
 
   return (
     <div className="app">
+      {PROMO_DEBUG && <p className="note">시험판 · {promoTrace || '「알림 받기」를 눌러 주세요'}</p>}
       <header>
         <h1 className="hdr-title">근로장려금 계산기</h1>
         <p className="hdr-sub">가구 유형과 소득만 넣으면 예상 수령액을 알려드려요.</p>

@@ -205,7 +205,7 @@ describe('배선', () => {
   it('알림 카드의 「알림 받기」 결과를 그대로 넘긴다', () => {
     const app = read('./App.tsx');
     expect(app).toMatch(/requestNotifyAgreement\(\(result\) => \{[\s\S]*?notePromoAgreement\(result\);/);
-    expect(read('./notify.ts')).toMatch(/onEvent: \(e\) => onDone\(e\?\.type\)/);
+    expect(read('./notify.ts')).toMatch(/onEvent: \(e\) => \{[\s\S]*?onDone\(e\?\.type\);/);
   });
 
   it('광고 호출의 자리는 그대로이고, 광고 시청을 지급에 엮지 않는다', () => {
@@ -221,7 +221,10 @@ describe('배선', () => {
 
   it('지급 결과로 화면을 바꾸지 않는다 — 알림은 토스 토스트, 보상 문구는 화면에 없다', () => {
     const app = read('./App.tsx');
-    expect(app).not.toMatch(/await\s+notePromo|promoDone|setPromo/);
+    expect(app).not.toMatch(/await\s+notePromo|promoDone|setPromo(?!Trace)/);
+    // 시험판 진행 줄은 시험 번들(VITE_PROMO_TEST=1)에서만 그린다
+    expect(app).toMatch(/\{PROMO_DEBUG && <p className="note">시험판/);
+    expect(read('./promoDebug.ts')).toMatch(/export const PROMO_DEBUG = import\.meta\.env\.VITE_PROMO_TEST === '1';/);
     // 주석을 뺀 코드(화면 문구)에 보상 이야기가 없다
     const code = app.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     expect(code).not.toMatch(/5원|포인트/);

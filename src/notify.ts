@@ -1,4 +1,5 @@
 import { Notification, type NotificationAgreementResult } from '@apps-in-toss/web-framework';
+import { describeError, promoDebug } from './promoDebug';
 
 /**
  * 알림 동의 요청.
@@ -34,15 +35,24 @@ export function isNotifySupported(): boolean {
 export function requestNotifyAgreement(onDone: (result?: NotificationAgreementResult) => void): void {
   try {
     if (!isNotifySupported()) {
+      promoDebug('알림 미지원');
       onDone();
       return;
     }
+    promoDebug(`알림 요청(${TEMPLATE_CODE})`);
     Notification.requestAgreement({
       options: { templateCode: TEMPLATE_CODE },
-      onEvent: (e) => onDone(e?.type),
-      onError: (error) => console.error('알림 동의 요청 실패', error),
+      onEvent: (e) => {
+        promoDebug(`동의 결과 ${e?.type ?? JSON.stringify(e)}`);
+        onDone(e?.type);
+      },
+      onError: (error) => {
+        promoDebug(`알림 오류 ${describeError(error)}`);
+        console.error('알림 동의 요청 실패', error);
+      },
     });
   } catch (error) {
+    promoDebug(`알림 호출 실패 ${describeError(error)}`);
     console.error('알림 동의 호출 실패', error);
   }
 }

@@ -1,5 +1,6 @@
 import { Promotion, type NotificationAgreementResult } from '@apps-in-toss/web-framework';
 import { askReviewAfterReward } from './review';
+import { promoDebug } from './promoDebug';
 
 /**
  * 행동 보상형 프로모션 실험 2차(2026-12-06 사용자 결정: 「알림 설정하기」로 바꾸고 받으면 리뷰 요청까지).
@@ -112,16 +113,25 @@ async function grant(agreement: NotificationAgreementResult | undefined): Promis
     triedThisSession: tried,
     now: Date.now(),
   });
-  if (!ok) return;
+  if (!ok) {
+    promoDebug(`지급 안 함(결과 ${agreement ?? '없음'}, 기록 ${readMark() ?? '없음'}, 이번 세션 ${tried ? '이미 부름' : '처음'})`);
+    return;
+  }
   tried = true;
   // 토스 밖·구버전은 부르지 않는다(이 세션은 끝, 기록은 남기지 않음)
-  if (!supported()) return;
+  if (!supported()) {
+    promoDebug('지급 미지원');
+    return;
+  }
+  promoDebug(`지급 요청 ${PROMO_CODE.slice(0, 9)}…`);
   try {
     await Promotion.grantReward({ promotionCode: PROMO_CODE, amount: PROMO_AMOUNT });
     writeMark(markFor({ ok: true }));
+    promoDebug('지급 성공');
   } catch (err) {
     const code = errorCode(err);
     writeMark(markFor({ ok: false, code }));
+    promoDebug(`지급 실패 ${code}`);
     console.warn('프로모션 지급 실패', code);
     return;
   }
