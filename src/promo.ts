@@ -1,34 +1,36 @@
-import { Promotion } from '@apps-in-toss/web-framework';
+import { Promotion, type NotificationAgreementResult } from '@apps-in-toss/web-framework';
+import { askReviewAfterReward } from './review';
 
 /**
- * 행동 보상형 프로모션 실험(2026-12-04 사용자 승인: 총예산 1만 원 상한 · 1인 1회 5원 · 7일).
- * 사용자가 총급여를 자기 값으로 바꿔 결과를 본 뒤(조작이 멈춘 뒤) 토스 포인트 5원을 한 번 준다.
- * 잴 것: 보상 받은 사람 1명이 광고로 5원 넘게 벌어 주는가(혜택탭 10초 구경형은 0.5~0.7원이었다).
+ * 행동 보상형 프로모션 실험 2차(2026-12-06 사용자 결정: 「알림 설정하기」로 바꾸고 받으면 리뷰 요청까지).
+ * 다음 반기신청 알림을 켠 사람(새로 동의·이미 동의)에게 토스 포인트 5원을 한 번 주고, 받은 직후 토스 리뷰 시트를 한 번 띄운다.
+ * 잴 것: 보상 받은 사람 1명이 광고로 5원 넘게 벌어 주는가 + 알림 동의자(3월 반기신청 알림으로 돌아올 사람)가 얼마나 느나.
  *
- * - 지급 알림은 토스가 띄운다(「근로장려금 계산기에서 5원을 지급했어요」 토스트). 화면에 따로 그리지 않는다.
- * - 광고(전면·보상형·배너) 조건과 무관하다. App.patch() 의 전면·리뷰 호출 뒤에 붙을 뿐 그 순서·문턱을 건드리지 않는다.
- * - 실패해도 화면 흐름을 막지 않는다 — 부르고, 결과는 기록만 한다.
- * - 번들이 라이브된 뒤 콘솔에서 프로모션을 시작(RUNNING)하기 전까지는 4109 가 온다.
- *   그래서 «받았음»은 성공(또는 4113 이미 지급)일 때만 기기에 남긴다. 실패를 기록하면 시작 전에 써 본 사람이 영영 못 받는다.
- * - 한 세션에 많아야 한 번 부른다(토스 한도: 사용자당 분당 10회). 키 입력마다 부르지 않는다.
+ * - 「광고 보고」는 조건에 넣지 않았다 — 토스 인앱 광고 정책이 «광고 소비를 보상과 직접 연결하는 구조»를 금지한다
+ *   (guide/monetization/in-app-ad, 2026-12-06 확인). 광고 동작(전면·보상형·배너)은 이 파일과 무관하다.
+ * - 리뷰는 조건이 아니라 때만 맞춘다. 토스 리뷰 가이드: «보상을 획득한 직후» 호출 권장, «리뷰 요청 노출 여부에 의존해 보상을
+ *   지급하는 흐름은 만들지 마세요», 작성 여부는 의도적으로 알려 주지 않는다. 그래서 지급이 먼저고 리뷰는 부르고 잊는다.
+ * - 지급 알림은 토스가 띄운다(지급 토스트). 리뷰 시트는 그 토스트가 보이도록 REVIEW_AFTER_GRANT_MS 뒤에 연다.
+ * - 거절(agreementRejected)·결과 없음(토스 밖·구버전)이면 부르지 않는다.
+ * - 번들이 라이브된 뒤 콘솔에서 시작(RUNNING)하기 전까지는 4109 가 온다. «받았음»은 성공(또는 4113)일 때만 남긴다 —
+ *   시작 전에 알림을 켠 사람도 다음 세션에 카드에서 다시 누르면 받는다.
+ * - 한 세션에 많아야 한 번 부른다(토스 한도: 사용자당 분당 10회).
  *
- * 콘솔: 프로모션 232441 「내 총급여로 근로장려금 계산하면 5원」(2026-12-04 생성, 코드 PROMO_BASE — promotion_get 으로 상태 확인).
- * 혜택탭 미션 「근로장려금 계산하기」 5원 · 1회 최대 5원 · 1인 하루 5원 · 예산 4,995원(지갑 잔액 한계, 1만 원까지 증액 예정) · 종료 2026-12-16 23:59:59.
+ * 콘솔: 프로모션 233033 「근로장려금 신청 알림 설정하면 5원」(2026-12-06 생성, 코드 PROMO_BASE). 혜택탭 미션 「근로장려금 알림설정하기」
+ * 5원 · 1회 최대 5원 · 1인 하루 5원 · 예산 1만 원 · 종료 2026-12-13 23:59:59. 1차(232441 「계산하면 5원」)는 이 번들에서 부르지 않는다.
  * 금액은 콘솔의 1회 최대·1인 하루 한도(5원)와 같아야 한다 — 넘기면 4114 로 거절된다.
  * 테스트 번들(`VITE_PROMO_TEST=1`)만 `TEST_` 코드를 쓴다 — 시작 전 TEST_ 지급 1회 성공(isTested)이 필요하다.
  * 검수 번들은 env 없이 빌드한다(기본값이 실제 코드라 env 를 빠뜨려도 검수 번들은 맞다).
  *
  * 못 막는 것: 기기 저장소를 지우면 같은 사람이 다시 받을 수 있다. 서버 한도는 «1인 하루 5원»이라
- * 7일 동안 한 사람이 최대 35원까지 받을 수 있다(1인 1회는 이 기기 기록으로만 지킨다).
+ * 기간 동안 한 사람이 하루 5원씩 받을 수 있다(1인 1회는 이 기기 기록으로만 지킨다). 알림을 켰다 끄는 것은 막지 못한다.
  */
-export const PROMO_BASE = '01M909MY5YKCQF41AESMWQ7F3V';
+export const PROMO_BASE = '01M93GGRZF9TGCVR071Z5BARE8';
 export const PROMO_AMOUNT = 5;
-/** 이 시각이 지나면 부르지 않는다. 콘솔 종료일보다 늦게 둔다 — 종료일은 시작할 때 다시 맞추고, 끝난 뒤의 호출은 4105 로 막힌다. */
+/** 이 시각이 지나면 부르지 않는다. 콘솔 종료일보다 늦게 둔다 — 끝난 뒤의 호출은 4105 로 막힌다. */
 export const PROMO_CALL_UNTIL = Date.parse('2026-12-31T23:59:59+09:00');
-/** App 의 기본 총급여. 이 값 그대로면 «자기 값으로 바꿨다»로 보지 않는다. */
-export const DEFAULT_INCOME = 20_000_000;
-/** 전면 정착(900ms)·리뷰(1,000ms)보다 늦게 — 같은 조작에서 그쪽 판정이 먼저 돈다. */
-export const PROMO_SETTLE_MS = 1_500;
+/** 지급 성공 뒤 리뷰 시트까지 — 토스 지급 토스트가 먼저 보이게. */
+export const REVIEW_AFTER_GRANT_MS = 2_000;
 
 export const PROMO_CODE =
   import.meta.env.VITE_PROMO_TEST === '1' ? `TEST_${PROMO_BASE}` : PROMO_BASE;
@@ -39,19 +41,17 @@ const STORE_KEY = `eitc.promo.${PROMO_CODE}`;
 export type PromoMark = 'granted' | 'ended' | null;
 
 export interface PromoGate {
-  income: number;
-  /** 이번 세션에 사용자가 총급여를 직접 바꿨나(입력칸·슬라이더) */
-  touchedIncome: boolean;
+  /** 알림 동의 시트의 결과. 토스 밖·구버전이면 undefined */
+  agreement: NotificationAgreementResult | undefined;
   mark: PromoMark;
   triedThisSession: boolean;
   now: number;
 }
 
+/** 알림이 켜진 상태(새로 동의·이미 동의)일 때만 준다 — 혜택탭 미션이 «알림 설정하기»라 이미 켠 사람도 해낸 것이다. */
 export function shouldGrant(g: PromoGate): boolean {
   return (
-    g.touchedIncome &&
-    g.income > 0 &&
-    g.income !== DEFAULT_INCOME &&
+    (g.agreement === 'newAgreement' || g.agreement === 'alreadyAgreed') &&
     g.mark === null &&
     !g.triedThisSession &&
     g.now <= PROMO_CALL_UNTIL
@@ -102,15 +102,12 @@ function supported(): boolean {
   }
 }
 
-let touched = false;
 let tried = false;
-let latestIncome = 0;
-let settleTimer: ReturnType<typeof setTimeout> | undefined;
+let reviewTimer: ReturnType<typeof setTimeout> | undefined;
 
-async function grant(): Promise<void> {
+async function grant(agreement: NotificationAgreementResult | undefined): Promise<void> {
   const ok = shouldGrant({
-    income: latestIncome,
-    touchedIncome: touched,
+    agreement,
     mark: readMark(),
     triedThisSession: tried,
     now: Date.now(),
@@ -126,28 +123,23 @@ async function grant(): Promise<void> {
     const code = errorCode(err);
     writeMark(markFor({ ok: false, code }));
     console.warn('프로모션 지급 실패', code);
+    return;
   }
+  // 받은 직후 = 토스 리뷰 가이드가 권하는 때. 조건이 아니다 — 리뷰를 쓰든 말든 이미 지급됐다.
+  reviewTimer = setTimeout(() => {
+    reviewTimer = undefined;
+    askReviewAfterReward();
+  }, REVIEW_AFTER_GRANT_MS);
 }
 
-/**
- * 총급여가 사용자 조작으로 바뀔 때마다 부른다(App.patch). 조작이 PROMO_SETTLE_MS 동안 멈추면 한 번 판정한다 —
- * 슬라이더를 끄는 동안이나 숫자를 치는 도중에는 부르지 않는다.
- */
-export function notePromoIncomeSettled(income: number, delay = PROMO_SETTLE_MS): void {
-  touched = true;
-  latestIncome = income;
-  if (settleTimer !== undefined) clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => {
-    settleTimer = undefined;
-    void grant();
-  }, delay);
+/** 알림 카드의 「알림 받기」가 끝났을 때(동의 시트 결과와 함께) 부른다. 실패해도 밖으로 새지 않는다. */
+export function notePromoAgreement(agreement: NotificationAgreementResult | undefined): void {
+  void grant(agreement);
 }
 
 /** 테스트용 — 모듈 상태를 처음으로 되돌린다. */
 export function __resetPromo(): void {
-  touched = false;
   tried = false;
-  latestIncome = 0;
-  if (settleTimer !== undefined) clearTimeout(settleTimer);
-  settleTimer = undefined;
+  if (reviewTimer !== undefined) clearTimeout(reviewTimer);
+  reviewTimer = undefined;
 }

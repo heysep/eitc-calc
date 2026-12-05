@@ -100,6 +100,30 @@ export function maybeAskReview(): void {
 }
 
 /**
+ * 보상 직후 — 토스 리뷰 가이드가 권하는 때(«목표를 달성하거나 보상을 획득한 직후»).
+ * 방문 수·진입 가드는 보지 않는다: 사용자가 「알림 받기」를 눌러 5원을 받은 직후라 «접속 직후 바텀시트»가 아니고,
+ * 혜택탭에서 처음 온 사람이 대부분이라 두 번째 방문을 기다리면 이 순간을 놓친다.
+ * 세션 1회와 광고 직후 30초는 그대로 지킨다.
+ */
+export function canAskReviewAfterReward(g: Pick<ReviewGate, 'askedThisSession' | 'msSinceAd'>): boolean {
+  return !g.askedThisSession && (g.msSinceAd === null || g.msSinceAd >= REVIEW_AD_COOLDOWN_MS);
+}
+
+/** 프로모션 지급이 성공한 뒤 promo.ts 가 부른다. 부르고 잊는다 — 결과로 아무것도 바꾸지 않는다. */
+export function askReviewAfterReward(): void {
+  const ok = canAskReviewAfterReward({
+    askedThisSession: asked,
+    msSinceAd: latestAdGap(
+      msSinceInterstitial(),
+      rewardedClosedAt === null ? null : Date.now() - rewardedClosedAt
+    ),
+  });
+  if (!ok) return;
+  asked = true;
+  request();
+}
+
+/**
  * 조작이 멈춘 뒤에 한 번 본다. 지연을 전면 정착 카운터(900ms)보다 길게 둬서,
  * 같은 조작에서 전면이 뜨기로 정해졌으면 그걸 먼저 보고 리뷰는 물러난다.
  */

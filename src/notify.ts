@@ -1,4 +1,4 @@
-import { Notification } from '@apps-in-toss/web-framework';
+import { Notification, type NotificationAgreementResult } from '@apps-in-toss/web-framework';
 
 /**
  * 알림 동의 요청.
@@ -30,7 +30,8 @@ export function isNotifySupported(): boolean {
   }
 }
 
-export function requestNotifyAgreement(onDone: () => void): void {
+/** onDone 은 동의 시트 결과(새로 동의·이미 동의·거절)를 받는다. 토스 밖·구버전이면 결과 없이 부른다 — 프로모션 지급(promo.ts)이 이 결과를 본다. */
+export function requestNotifyAgreement(onDone: (result?: NotificationAgreementResult) => void): void {
   try {
     if (!isNotifySupported()) {
       onDone();
@@ -38,7 +39,7 @@ export function requestNotifyAgreement(onDone: () => void): void {
     }
     Notification.requestAgreement({
       options: { templateCode: TEMPLATE_CODE },
-      onEvent: () => onDone(),
+      onEvent: (e) => onDone(e?.type),
       onError: (error) => console.error('알림 동의 요청 실패', error),
     });
   } catch (error) {

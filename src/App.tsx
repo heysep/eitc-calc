@@ -8,7 +8,7 @@ import { Icon } from './components/icons';
 import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
 import { maybeAskReviewSettled, noteRewardedClosed } from './review';
-import { DEFAULT_INCOME, notePromoIncomeSettled } from './promo';
+import { notePromoAgreement } from './promo';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
@@ -56,14 +56,11 @@ export function App() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notifyHidden, setNotifyHidden] = useState(false);
-  // 총급여를 이번 세션에 직접 만졌나 — 안 만졌고 기본값 그대로면 «내 값으로 바꿔 보라»는 한 줄을 띄운다
-  const [incomeTouched, setIncomeTouched] = useState(false);
 
   const patch = (p: Partial<Input>) => {
     const next = { ...input, ...p };
     setInput(next);
     save(next);
-    if (p.income !== undefined) setIncomeTouched(true);
     /*
       전면광고 트리거. 2026-08-23 복구.
 
@@ -85,9 +82,6 @@ export function App() {
     // 다시 찾아온 사람이 값을 만져 결과를 다시 본 순간에 리뷰를 한 번 청한다(세션 1회, 첫 방문 제외).
     // 같은 조작에서 전면이 뜨면 리뷰는 물러난다 — 조건은 review.ts.
     maybeAskReviewSettled();
-    // 행동 보상형 프로모션(토스 포인트 5원, 1인 1회) — 총급여를 직접 바꾼 조작이 멈춘 뒤 한 번 본다.
-    // 광고 호출 두 줄 뒤에 붙을 뿐 그 순서·문턱과 무관하다. 지급 알림은 토스가 띄운다 — 조건은 promo.ts.
-    if (p.income !== undefined) notePromoIncomeSettled(next.income);
   };
 
   const out = useMemo(() => calc(input), [input]);
@@ -177,8 +171,6 @@ export function App() {
           onChange={(e) => patch({ income: Number(e.target.value) })}
           aria-label="총급여액등 조절"
         />
-        {/* 혜택탭 미션(총급여를 자기 값으로 바꾸기)을 화면에서 알 수 있게. 보상 이야기는 하지 않는다 — 프로모션 전후 언제 떠도 맞는 말 */}
-        {input.income === DEFAULT_INCOME && !incomeTouched && <p className="note">내 총급여로 바꿔 보세요</p>}
 
         <label className="field">
           <span className="field-label">가구원 재산 합계</span>
@@ -303,7 +295,13 @@ export function App() {
             <button
               type="button"
               className="btn-primary"
-              onClick={() => requestNotifyAgreement(() => setNotifyHidden(true))}
+              onClick={() =>
+                requestNotifyAgreement((result) => {
+                  setNotifyHidden(true);
+                  // 혜택탭 미션 「근로장려금 알림설정하기」 — 알림이 켜졌으면 5원, 받은 직후 리뷰 시트. 조건은 promo.ts
+                  notePromoAgreement(result);
+                })
+              }
             >
               알림 받기
             </button>

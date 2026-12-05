@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MIN_MS_IN_SESSION } from './ads/interstitial';
-import { REVIEW_AD_COOLDOWN_MS, canAskReview, latestAdGap } from './review';
+import { REVIEW_AD_COOLDOWN_MS, canAskReview, canAskReviewAfterReward, latestAdGap } from './review';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
 import { TEMPLATE_CODE } from './notify';
 import { SCHEDULE } from './core/eitc';
@@ -32,6 +32,25 @@ describe('리뷰 요청 조건', () => {
     expect(canAskReview({ ...base, msSinceAd: 0 })).toBe(false);
     expect(canAskReview({ ...base, msSinceAd: REVIEW_AD_COOLDOWN_MS - 1 })).toBe(false);
     expect(canAskReview({ ...base, msSinceAd: REVIEW_AD_COOLDOWN_MS })).toBe(true);
+  });
+});
+
+describe('보상 직후 리뷰 요청 조건', () => {
+  const after = { askedThisSession: false, msSinceAd: null };
+
+  it('첫 방문이어도, 진입 직후여도 묻는다 — 사용자가 버튼을 눌러 보상을 받은 직후다', () => {
+    expect(canAskReviewAfterReward(after)).toBe(true);
+    // 일반 조건으로는 첫 방문·진입 직후라 막혔을 상황
+    expect(canAskReview({ ...after, visits: 1, msSinceEntry: 0 })).toBe(false);
+  });
+
+  it('같은 세션에 두 번 묻지 않는다', () => {
+    expect(canAskReviewAfterReward({ ...after, askedThisSession: true })).toBe(false);
+  });
+
+  it('광고 직후 30초 안에는 묻지 않는다', () => {
+    expect(canAskReviewAfterReward({ ...after, msSinceAd: REVIEW_AD_COOLDOWN_MS - 1 })).toBe(false);
+    expect(canAskReviewAfterReward({ ...after, msSinceAd: REVIEW_AD_COOLDOWN_MS })).toBe(true);
   });
 });
 
