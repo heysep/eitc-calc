@@ -8,7 +8,6 @@ export default defineConfig({
     primaryColor: '#1971C2',
     icon: 'https://static.toss.im/appsintoss/61245/78fa400a-2fd4-4c99-ab6d-e96557f5009a.png',
   },
-  web: { host: 'localhost', port: 5173, commands: { dev: 'vite', build: 'vite build' } },
   permissions: [],
-  outdir: 'dist',
+  webBundleDir: 'dist',
 });

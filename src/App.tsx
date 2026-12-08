@@ -3,6 +3,7 @@ import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
 import { bumpInterstitial } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
+import { scheduleReviewOnMilestone } from './utils/review';
 import { CrossPromo } from './components/CrossPromo';
 import { Icon } from './components/icons';
 import { copyText } from './share';
@@ -83,7 +84,13 @@ export function App() {
   const unlock = () => {
     if (bonus || loading) return;
     setLoading(true);
-    showRewarded({ onReward: () => setBonus(true), onClose: () => setLoading(false) });
+    showRewarded({
+      onReward: () => {
+        setBonus(true);
+        scheduleReviewOnMilestone(1500);
+      },
+      onClose: () => setLoading(false),
+    });
   };
 
   return (
@@ -253,6 +260,7 @@ export function App() {
               // 결과를 다 보고 복사까지 끝낸 직후 = 서브태스크 경계.
               // 이 앱에서 전면광고가 뜨는 유일한 지점이다(세션 1회).
               bumpInterstitial(1);
+              scheduleReviewOnMilestone(1800);
             }}
           >
             <Icon name={copied ? 'check' : 'copy'} size={18} />
