@@ -25,6 +25,10 @@ for (const [name, { act, ...opt }] of Object.entries(STATES)) {
     const line = await p.evaluate(`(${LINE})()`);
     if (line.vw !== w || !line.blocks) { n.NA++; console.log('NA', name, w, line.vw, line.blocks); continue; }
     measured++;
+    // 화면 밖까지는 안 나가도 줄 밖으로 삐져나온 값(예: 320px 신청 기간 날짜)
+    const out = await p.evaluate(() => [...document.querySelectorAll('.card, .rows > div, .line, .pick, .ask-box, .sheet')]
+      .filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${e.className || e.tagName} 「${e.innerText.slice(0, 24).replace(/\n/g, ' ')}」`));
+    for (const o of out) { n.FAIL++; const k = `[줄 밖 FAIL] ${o}`; seen.set(k, [...(seen.get(k) ?? []), `${name}@${w}`]); }
     const page = await p.evaluate(`(${PAGE})(${JSON.stringify(collectOpts())})`);
     for (const f of [...judgeLines(line, { route: name, vp: `w${w}`, skip }), ...judge(page, { route: name, vp: `w${w}`, kind: 'route', skip })]) {
       n[f.sev]++;

@@ -293,7 +293,8 @@ export function App() {
             <Badge glyph="bell" />
             <div>
               <h2>반기신청 때 알려드릴까요?</h2>
-              <p className="note">{notifyNote(nextHalf, new Date())}</p>
+              {/* 쉼표 뒤에서만 줄이 바뀌게 — 「사흘 / 전」으로 끊기지 않는다 */}
+              <p className="note">{notifyNote(nextHalf, new Date()).replace(/ /g, '\u00a0').replace(/,\u00a0/g, ', ')}</p>
               <div className="notify-actions">
                 <button
                   type="button"
