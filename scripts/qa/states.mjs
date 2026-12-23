@@ -19,6 +19,9 @@ export const STATES = {
   '17-huge': { saved: inp('singleEarner', 999_999_999_999, 999_999_999_999, 4) },
   '18-huge-sheet': { saved: inp('singleEarner', 999_999_999_999, 999_999_999_999, 4), act: (p) => openVal(p, '1년 소득') },
   '19-odd-won': { saved: inp('dualEarner', 23_456_789, 187_654_321, 3) },
+  '20-child-only': { saved: inp('singleEarner', 35_000_000, 100_000_000, 2) },
+  '21-child-only-halved': { saved: inp('dualEarner', 50_000_000, 180_000_000, 1) },
+  '22-over-child-cap': { saved: inp('singleEarner', 70_000_000, 100_000_000, 2) },
   '9-outside-toss': { qa: { ads: false, notify: false, promo: false, review: false } },
   '10-in-window': { now: '2027-03-05T10:00:00+09:00' },
 };

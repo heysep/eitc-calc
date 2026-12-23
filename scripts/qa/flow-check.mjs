@@ -107,6 +107,21 @@ const listed = (p) => p.evaluate(() => ({ rows: document.querySelectorAll('.evt'
   console.log(ok ? 'OK  ' : 'DIFF', `입력창: 여닫기 ${none} · 2회 ${two} · 3회 ${three}(load+show) · 엔터로 닫힘 ${closed}`);
   if (!ok) process.exitCode = 1;
 }
+{ // 새 화면에만 있는 것: 근로장려금 상한을 넘어 자녀장려금만 나올 때의 이름·숫자·신청 기간·복사 글
+  const p = await open(b, { saved: '{"household":"singleEarner","income":35000000,"property":100000000,"children":2}' });
+  await tap(p, '복사'); await wait(300);
+  const got = await p.evaluate(() => [
+    document.querySelector('.label').textContent,
+    document.querySelector('.big').textContent,
+    ...[...document.querySelectorAll('main > .rows > div')].map((e) => e.innerText.replace(/\s*\n\s*/g, ' ')),
+    window.__copied.split('\n').slice(0, 2).join(' / '),
+  ]);
+  const want = ['예상 자녀장려금', '1,716,000원', '근로장려금 대상 아님 소득 3,200만원 이상',
+    '신청 기간 정기신청 2027년 5월 1일~31일 129일 뒤 시작', '예상 수령액 1,716,000원 / 자녀장려금 1,716,000원'];
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  console.log(ok ? 'OK  ' : 'DIFF', '자녀장려금만', ok ? '' : JSON.stringify(got));
+  if (!ok) process.exitCode = 1;
+}
 const pos = {}; // 단추 위치(위에서부터 px) — 비교에서는 «내려가지 않았나»만 본다
 for (const width of [320, 390]) {
   const p = await open(b, { width });
@@ -121,6 +136,10 @@ console.log(JSON.stringify(pos));
 if (base) {
   const old = JSON.parse(readFileSync(base, 'utf8'));
   let bad = 0;
+  // 2026-12-23 자녀장려금을 시행령 별표 11의2 산정표에 맞추며 일부러 바꾼 값. 정확히 이 값이어야 통과한다
+  // 근로장려금 1,142,777원은 그대로, 자녀장려금 996,666원 → 1,000,000원
+  if (old.trace.saved_total !== '2,139,443원') throw new Error('기준 기록이 바뀌었다');
+  old.trace.saved_total = '2,142,777원';
   for (const k of Object.keys(old.trace)) {
     const same = JSON.stringify(old.trace[k]) === JSON.stringify(r[k]);
     if (!same) bad++;

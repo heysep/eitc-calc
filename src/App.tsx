@@ -12,7 +12,7 @@ import { notePromoAgreement } from './promo';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
 import { amount, kdate, man, period, splitLabel, won } from './core/format';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
-import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
+import { CHILD_CREDIT, EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
 
 const KEY = 'eitc.input.v1';
 
@@ -125,7 +125,12 @@ export function App() {
   const upcoming = SCHEDULE.map((s) => ({ ...s, d: dday(s.applyTo) }))
     .filter((s) => s.d >= 0)
     .sort((a, b) => a.d - b.d);
-  const next = upcoming[0];
+  const hasKids = input.household !== 'single' && input.children > 0;
+  // 화면에 쓰는 소득 상한. 자녀가 있으면 자녀장려금 상한까지 받을 수 있다
+  const incomeCap = hasKids ? CHILD_CREDIT.incomeCap : table.incomeCap;
+  const overEitcCap = out.blockers.includes('income');
+  // 근로장려금 소득 상한을 넘어 자녀장려금만 받으면 반기신청이 아니라 정기신청이다(조특법 제100조의30)
+  const next = overEitcCap && out.childCredit > 0 ? upcoming.find((s) => s.kind.startsWith('regular')) : upcoming[0];
   // 알림 카드는 반기신청만 약속한다 — 알림동의문(115356)의 범위가 반기신청이다.
   const nextHalf = nextSemiannual(SCHEDULE, new Date());
 
@@ -141,7 +146,8 @@ export function App() {
     });
   };
 
-  const blocked = out.blockers.length > 0;
+  const blocked = out.blockers.length > 0 && out.childCredit === 0;
+  const childOnly = out.eitc === 0 && out.childCredit > 0;
   const total = `${won(out.total)}원`;
 
   return (
@@ -166,10 +172,10 @@ export function App() {
               <NumVal
                 label="1년 소득"
                 text={amount(input.income)}
-                hint={`총급여액등 기준, 상한 ${man(table.incomeCap)}`}
+                hint={`총급여액등 기준, 상한 ${man(incomeCap)}`}
                 value={input.income}
                 onChange={(income) => patch({ income })}
-                max={table.incomeCap}
+                max={incomeCap}
                 step={100_000}
               />
               ,
@@ -206,11 +212,13 @@ export function App() {
 
       <main className="card">
         {blocked ? (
-          <h2 className="no">근로장려금 대상이 아니에요</h2>
+          <h2 className="no">{hasKids ? '장려금' : '근로장려금'} 대상이 아니에요</h2>
         ) : (
           <>
-            {/* 자녀장려금이 없으면 근로장려금 = 예상 수령액이라 같은 숫자를 두 번 쓰지 않는다 */}
-            <h2 className="label">{out.childCredit > 0 ? '예상 수령액' : '예상 근로장려금'}</h2>
+            {/* 하나만 받으면 그 이름을 쓴다. 같은 숫자를 아래 줄에 두 번 쓰지 않는다 */}
+            <h2 className="label">
+              {childOnly ? '예상 자녀장려금' : out.childCredit > 0 ? '예상 수령액' : '예상 근로장려금'}
+            </h2>
             <strong className="big" style={{ '--em': textEm(total) } as CSSProperties}>
               {total}
             </strong>
@@ -218,9 +226,14 @@ export function App() {
           </>
         )}
         <dl className="rows">
-          {out.blockers.includes('income') && <Row name="1년 소득">{man(table.incomeCap)} 이상</Row>}
+          {blocked && input.income >= incomeCap && <Row name="1년 소득">{man(incomeCap)} 이상</Row>}
           {out.blockers.includes('property') && <Row name="재산">{man(PROPERTY_LIMIT)} 이상</Row>}
-          {out.childCredit > 0 && (
+          {childOnly && (
+            <Row name="근로장려금" note={overEitcCap ? `소득 ${man(table.incomeCap)} 이상` : undefined}>
+              {overEitcCap ? '대상 아님' : '0원'}
+            </Row>
+          )}
+          {out.eitc > 0 && out.childCredit > 0 && (
             <>
               <Row name="근로장려금">{won(out.eitc)}원</Row>
               <Row name={`자녀장려금 ${input.children}명`}>{won(out.childCredit)}원</Row>
@@ -250,7 +263,9 @@ export function App() {
               copyText(
                 [
                   `예상 수령액 ${won(out.total)}원`,
-                  `근로장려금 ${won(out.eitc)}원${out.childCredit > 0 ? ` · 자녀장려금 ${won(out.childCredit)}원` : ''}`,
+                  childOnly
+                    ? `자녀장려금 ${won(out.childCredit)}원`
+                    : `근로장려금 ${won(out.eitc)}원${out.childCredit > 0 ? ` · 자녀장려금 ${won(out.childCredit)}원` : ''}`,
                   `${HOUSEHOLD_LABEL[input.household]} 기준`,
                   // intoss:// 딥링크는 카톡 등에 붙여넣으면 탭이 되지 않는다.
                   // 붙여넣은 사람이 실제로 찾아올 수 있는 문구여야 유입으로 이어진다.
@@ -338,12 +353,14 @@ export function App() {
               {won(out.bestFrom / 10_000)}만~{man(out.bestTo)}
             </Row>
             <Row name="최대 근로장려금">{man(out.maxPayout)}</Row>
-            <Row name="소득 상한">{man(table.incomeCap)} 미만</Row>
+            <Row name={hasKids ? '근로장려금 소득 상한' : '소득 상한'}>{man(table.incomeCap)} 미만</Row>
+            {hasKids && <Row name="자녀장려금 소득 상한">{man(CHILD_CREDIT.incomeCap)} 미만</Row>}
             {next && <Row name="신청 대상">{splitLabel(next.label)[1]}</Row>}
           </dl>
           <ul className="basis">
             <li>실제 금액은 시행령의 구간별 산정표에 따라 다를 수 있어요.</li>
             <li>소득과 재산은 국세청이 확인한 자료를 따라요.</li>
+            {hasKids && <li>자녀세액공제를 받으면 자녀장려금에서 그만큼 빼요.</li>}
             <li>반기신청은 근로소득만 있을 때 할 수 있어요.</li>
             <li>상반기분은 연간 산정액의 35%를 먼저 지급해요.</li>
           </ul>
