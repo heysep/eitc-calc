@@ -11,7 +11,7 @@ import { maybeAskReviewSettled, noteRewardedClosed } from './review';
 import { notePromoAgreement } from './promo';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
-import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
+import { CHILD_CREDIT, EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
 
 const KEY = 'eitc.input.v1';
 const won = (n: number) => n.toLocaleString('ko-KR');
@@ -91,7 +91,11 @@ export function App() {
   const upcoming = SCHEDULE.map((s) => ({ ...s, d: dday(s.applyTo) }))
     .filter((s) => s.d >= 0)
     .sort((a, b) => a.d - b.d);
-  const next = upcoming[0];
+  // 근로장려금 소득 상한을 넘어도 자녀장려금은 7,000만원 미만까지 받는다
+  const childOnly = out.blockers.includes('income') && out.childCredit > 0;
+  // 자녀장려금만 받으면 반기신청이 아니라 정기신청이다(조특법 제100조의30)
+  const next = childOnly ? upcoming.find((s) => s.kind.startsWith('regular')) : upcoming[0];
+  const incomeMax = input.household !== 'single' && input.children > 0 ? CHILD_CREDIT.incomeCap : table.incomeCap;
   // 알림 카드는 반기신청만 약속한다 — 알림동의문(115356)의 범위가 반기신청이다.
   const nextHalf = nextSemiannual(SCHEDULE, new Date());
 
@@ -165,9 +169,9 @@ export function App() {
           className="slider"
           type="range"
           min={0}
-          max={table.incomeCap}
+          max={incomeMax}
           step={100_000}
-          value={Math.min(input.income, table.incomeCap)}
+          value={Math.min(input.income, incomeMax)}
           onChange={(e) => patch({ income: Number(e.target.value) })}
           aria-label="총급여액등 조절"
         />
@@ -206,7 +210,7 @@ export function App() {
         )}
       </section>
 
-      {out.blockers.length > 0 ? (
+      {out.blockers.length > 0 && !childOnly ? (
         <section className="panel warn">
           <h2 className="panel-title">지금 조건으로는 대상이 아니에요</h2>
           {out.blockers.includes('income') && (
@@ -229,7 +233,7 @@ export function App() {
             <div className="result-rows">
               <div className="result-row">
                 <span>근로장려금</span>
-                <span>{won(out.eitc)}원</span>
+                <span>{childOnly ? '소득 상한을 넘어요' : `${won(out.eitc)}원`}</span>
               </div>
               {out.childCredit > 0 && (
                 <div className="result-row">
@@ -245,10 +249,12 @@ export function App() {
               50%만 지급돼요.
             </p>
           )}
-          <p className="note">
-            총급여액등이 {man(out.bestFrom)}~{man(out.bestTo)}일 때 최대 {man(out.maxPayout)}을
-            받아요. 그보다 적어도, 많아도 금액이 줄어듭니다.
-          </p>
+          {!childOnly && (
+            <p className="note">
+              총급여액등이 {man(out.bestFrom)}~{man(out.bestTo)}일 때 최대 {man(out.maxPayout)}을
+              받아요. 그보다 적어도, 많아도 금액이 줄어듭니다.
+            </p>
+          )}
 
           {/*
             결과를 본 뒤의 2차 행동. 이전에는 결과 아래에 리워드 CTA밖에 없어서

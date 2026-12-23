@@ -22,7 +22,7 @@ export interface Input {
 export type Blocker = 'income' | 'property';
 
 export interface Output {
-  /** 지급 불가 사유. 비어 있으면 대상이다 */
+  /** 근로장려금을 못 받는 사유. 비어 있으면 대상이다. 자녀장려금은 childCredit 으로 따로 본다 */
   blockers: Blocker[];
   /** 근로장려금 (하한·재산감액 반영) */
   eitc: number;
@@ -53,18 +53,18 @@ function applyFloor(amount: number, income: number, household: Household): numbe
   return rising ? EITC_FLOOR.risingMin : Math.max(amount, EITC_FLOOR.fallingMin);
 }
 
-/** 자녀장려금 — 홑벌이·맞벌이만 대상이고 부양자녀 1명당 산정한다. */
+/** 자녀장려금 — 홑벌이·맞벌이만 대상이고 부양자녀 1명당 산정한다. 시행령 별표 11의2 산정표와 같은 값이다. */
 function calcChild(household: Household, income: number, children: number): number {
   if (children <= 0 || household === 'single') return 0;
-  if (income >= CHILD_CREDIT.incomeCap) return 0;
+  const { incomeCap, maxPerChild, fallsBy, binWidth, roundUpTo } = CHILD_CREDIT;
+  const { startsAt, flatUntil } = CHILD_CREDIT[household];
+  if (income < startsAt || income >= incomeCap) return 0;
 
-  const brackets =
-    household === 'singleEarner'
-      ? CHILD_CREDIT.brackets.singleEarner
-      : CHILD_CREDIT.brackets.dualEarner;
-  // 산정식상 소득상한에서 정확히 최소액이 되지만, 반올림 오차로 밑돌지 않게 한 번 더 잡는다
-  const perChild = Math.max(CHILD_CREDIT.minPerChild, calcFromBrackets(brackets, income));
-  return Math.floor(perChild) * children;
+  const binStart = Math.floor(income / binWidth) * binWidth;
+  const over = Math.max(0, binStart - flatUntil);
+  // 줄어드는 금액을 1,000원 단위로 내리면 남는 금액은 1,000원 단위로 올라간다
+  const cut = Math.floor((over * (fallsBy / roundUpTo)) / (incomeCap - flatUntil)) * roundUpTo;
+  return (maxPerChild - cut) * children;
 }
 
 export function calc(input: Input): Output {
@@ -83,11 +83,14 @@ export function calc(input: Input): Output {
   let childAmount = 0;
   if (blockers.length === 0) {
     eitcAmount = applyFloor(calcFromBrackets(table.brackets, income), income, household);
+  }
+  // 자녀장려금은 소득 상한(7,000만원)이 따로라 근로장려금 소득 상한을 넘어도 나온다. 재산 요건은 같다.
+  if (property < PROPERTY_LIMIT) {
     childAmount = calcChild(household, income, children);
-    if (halved) {
-      eitcAmount = Math.floor(eitcAmount * REDUCTION.propertyHalveRate);
-      childAmount = Math.floor(childAmount * REDUCTION.propertyHalveRate);
-    }
+  }
+  if (halved) {
+    eitcAmount = Math.floor(eitcAmount * REDUCTION.propertyHalveRate);
+    childAmount = Math.floor(childAmount * REDUCTION.propertyHalveRate);
   }
 
   return {
