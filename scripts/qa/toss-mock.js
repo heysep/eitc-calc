@@ -35,3 +35,18 @@ export const Promotion = {
 };
 export const Review = { request: withSupport(async () => { log('review.request'); }, 'review') };
 export function openURL(u) { log('openURL', u); }
+
+/* 주소만으로 화면을 여는 길(linebreak.mjs 는 누를 수 없다): ?in=<저장값 JSON>&click=이름,이름&open=1. 주소 목록은 urls.mjs */
+const q = new URLSearchParams(location.search);
+if (q.has('in')) {
+  localStorage.clear();
+  if (q.get('in')) localStorage.setItem('eitc.input.v1', q.get('in'));
+  window.addEventListener('load', async () => {
+    for (const t of (q.get('click') ?? '').split(',').filter(Boolean)) {
+      await new Promise((r) => setTimeout(r, 150));
+      [...document.querySelectorAll('button')].find((b) => `${b.ariaLabel ?? ''} ${b.innerText}`.includes(t))?.click();
+    }
+    await new Promise((r) => setTimeout(r, 200));
+    if (q.has('open')) document.querySelectorAll('details').forEach((d) => (d.open = true));
+  });
+}

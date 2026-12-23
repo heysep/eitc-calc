@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCHEDULE } from './eitc';
-import { kdate, man, period, splitLabel } from './format';
+import { amount, kdate, man, period, splitLabel } from './format';
 
 describe('화면 글자', () => {
   it('1억이 넘으면 억을 쓴다', () => {
@@ -9,6 +9,14 @@ describe('화면 글자', () => {
     expect(man(170_000_000)).toBe('1억 7,000만원');
     expect(man(240_000_000)).toBe('2억 4,000만원');
     expect(man(200_000_000)).toBe('2억원');
+  });
+
+  it('문장 속 값은 넣은 금액을 반올림하지 않는다', () => {
+    expect(amount(20_000_000)).toBe('2,000만원');
+    expect(amount(12_345_678)).toBe('12,345,678원');
+    expect(amount(9_999)).toBe('9,999원');
+    expect(amount(0)).toBe('0원');
+    expect(amount(999_990_000_000)).toBe('9,999억 9,000만원');
   });
 
   it('신청 기간은 겹치는 해와 달을 한 번만 쓴다', () => {

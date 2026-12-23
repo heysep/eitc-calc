@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { launch, open, wait } from './lib.mjs';
+import { launch, open, shut, wait } from './lib.mjs';
 import { STATES } from './states.mjs';
 const H = join(homedir(), '.claude/skills/personal/skills/web-harness/scripts');
 const { collectOpts, judge, judgeLines } = await import(pathToFileURL(join(H, 'judge.mjs')).href);
@@ -34,7 +34,8 @@ for (const [name, { act, ...opt }] of Object.entries(STATES)) {
   }
   await p.browserContext().close();
 }
-await b.close();
+await shut(b);
 for (const [k, v] of seen) console.log(k, `— ${v.length}번, 예: ${v.slice(0, 2).join(', ')}`);
 console.log(`RESULT: FAIL ${n.FAIL} · WARN ${n.WARN} · NA ${n.NA} · 잰 화면 ${measured}`);
 process.exitCode = n.FAIL || n.NA ? 1 : 0;
+process.exit(); // 정리 중인 브라우저를 기다리지 않는다. 종료 코드는 process.exitCode 그대로

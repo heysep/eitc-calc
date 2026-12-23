@@ -1,15 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
 import { bumpInterstitial, bumpInterstitialSettled } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
-import { Icon } from './components/icons';
+import { NumVal, PickVal, textEm } from './components/Sentence';
+import purseArt from './assets/purse.webp';
 import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
 import { maybeAskReviewSettled, noteRewardedClosed } from './review';
 import { notePromoAgreement } from './promo';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
-import { kdate, man, period, splitLabel, won } from './core/format';
+import { amount, kdate, man, period, splitLabel, won } from './core/format';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
 
@@ -41,7 +42,43 @@ function dday(iso: string): number {
   return Math.round((target.getTime() - today.getTime()) / 86_400_000);
 }
 
-const HOUSEHOLDS: Household[] = ['single', 'singleEarner', 'dualEarner'];
+const HOUSEHOLDS = (['single', 'singleEarner', 'dualEarner'] as Household[]).map((key) => ({
+  key,
+  label: HOUSEHOLD_LABEL[key].replace('가구', ' 가구'),
+  help: HOUSEHOLD_HELP[key],
+}));
+const CHILDREN = [0, 1, 2, 3, 4].map((key) => ({ key, label: `${key}명` }));
+
+/** 줄 앞 동그란 배지 안의 그림 */
+const GLYPHS = {
+  bell: 'M12 2.5a6.5 6.5 0 0 0-6.5 6.5c0 4.2-1.5 6-2 7.5h17c-.5-1.5-2-3.3-2-7.5A6.5 6.5 0 0 0 12 2.5zM9.5 18a2.5 2.5 0 0 0 5 0z',
+  calendar: 'M7 2.5h2V5h6V2.5h2V5h3v16H4V5h3zM6.5 10v8.5h11V10z',
+};
+
+function Badge({ glyph }: { glyph: keyof typeof GLYPHS }) {
+  return (
+    <span className="badge">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path fillRule="evenodd" d={GLYPHS[glyph]} />
+      </svg>
+    </span>
+  );
+}
+
+function Row({ name, sub, children, note }: { name: string; sub?: string; children: ReactNode; note?: string }) {
+  return (
+    <div>
+      <dt>
+        {name}
+        {sub && <small>{sub}</small>}
+      </dt>
+      <dd>
+        {children}
+        {note && <small>{note}</small>}
+      </dd>
+    </div>
+  );
+}
 
 export function App() {
   const saved = load();
@@ -104,156 +141,111 @@ export function App() {
     });
   };
 
+  const blocked = out.blockers.length > 0;
+  const total = `${won(out.total)}원`;
+
   return (
     <div className="app">
-      <header className="hero">
-        <h1 className="label">{next ? '근로장려금 신청' : '근로장려금 계산기'}</h1>
-        {next && (
-          <>
-            <strong className="hero-dday">
-              {dday(next.applyFrom) > 0 ? `${dday(next.applyFrom)}일 뒤 시작` : `마감까지 ${next.d}일`}
-            </strong>
-            <span className="hero-date">{period(next.applyFrom, next.applyTo)}</span>
-            <span className="hero-meta">
-              <span>{splitLabel(next.label)[0]},</span>
-              <span>{splitLabel(next.label)[1]}</span>
+      {/* 문장이 곧 입력이다. 밑줄 친 값을 누르면 입력창이 올라온다 */}
+      <header className="head">
+        <img src={purseArt} width="96" height="96" alt="" />
+        <h1>
+          <span>
+            <PickVal
+              label="가구 유형"
+              options={HOUSEHOLDS}
+              value={input.household}
+              onChange={(household) => patch({ household })}
+            />
+            ,
+          </span>
+          <span>
+            1년 소득{' '}
+            {/* 값과 쉼표는 한 덩어리 — 쉼표만 다음 줄로 떨어지지 않게 */}
+            <span className="group">
+              <NumVal
+                label="1년 소득"
+                text={amount(input.income)}
+                hint={`총급여액등 기준, 상한 ${man(table.incomeCap)}`}
+                value={input.income}
+                onChange={(income) => patch({ income })}
+                max={table.incomeCap}
+                step={100_000}
+              />
+              ,
             </span>
-          </>
-        )}
+          </span>
+          <span>
+            <span className="group">
+              재산{' '}
+              <NumVal
+                label="가구원 재산 합계"
+                text={amount(input.property)}
+                value={input.property}
+                onChange={(property) => patch({ property })}
+                max={300_000_000}
+                step={1_000_000}
+              />
+              {input.household === 'single' ? '이면' : ','}
+            </span>{' '}
+            {input.household !== 'single' && (
+              <span className="group">
+                자녀{' '}
+                <PickVal
+                  label="부양자녀 수"
+                  options={CHILDREN}
+                  value={input.children}
+                  onChange={(children) => patch({ children })}
+                />
+                이면
+              </span>
+            )}
+          </span>
+        </h1>
       </header>
 
-      <section className="card">
-        <div className="field">
-          <h2 className="label">가구 유형</h2>
-          <div className="chips">
-            {HOUSEHOLDS.map((h) => (
-              <button
-                key={h}
-                className={`chip${input.household === h ? ' on' : ''}`}
-                onClick={() => patch({ household: h })}
-                aria-pressed={input.household === h}
-              >
-                {HOUSEHOLD_LABEL[h]}
-              </button>
-            ))}
-          </div>
-          <p className="note">{HOUSEHOLD_HELP[input.household]}</p>
-        </div>
-
-        <div className="field">
-          <label className="field">
-            <span className="field-head">
-              <span className="label">연간 총급여액등</span>
-              <span className="note">상한 {man(table.incomeCap)}</span>
-            </span>
-            <span className="field-wrap">
-              <input
-                className="field-input"
-                inputMode="numeric"
-                placeholder="0"
-                value={input.income === 0 ? '' : won(input.income)}
-                onChange={(e) => patch({ income: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
-                aria-label="총급여액등"
-              />
-              <span className="suffix">원</span>
-            </span>
-          </label>
-          <input
-            className="slider"
-            type="range"
-            min={0}
-            max={table.incomeCap}
-            step={100_000}
-            value={Math.min(input.income, table.incomeCap)}
-            onChange={(e) => patch({ income: Number(e.target.value) })}
-            aria-label="총급여액등 조절"
-          />
-        </div>
-
-        <label className="field">
-          <span className="label">가구원 재산 합계</span>
-          <span className="field-wrap">
-            <input
-              className="field-input"
-              inputMode="numeric"
-              placeholder="0"
-              value={input.property === 0 ? '' : won(input.property)}
-              onChange={(e) =>
-                patch({ property: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })
-              }
-              aria-label="재산 합계"
-            />
-            <span className="suffix">원</span>
-          </span>
-        </label>
-
-        {input.household !== 'single' && (
-          <div className="field">
-            <span className="label">부양자녀 수</span>
-            <div className="chips">
-              {[0, 1, 2, 3, 4].map((c) => (
-                <button
-                  key={c}
-                  className={`chip${input.children === c ? ' on' : ''}`}
-                  onClick={() => patch({ children: c })}
-                  aria-pressed={input.children === c}
-                >
-                  {c}명
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {out.blockers.length > 0 ? (
-        <section className="card result">
-          <h2 className="result-no">근로장려금 대상이 아니에요</h2>
-          <div className="reasons">
-            {out.blockers.includes('income') && <p>총급여액등이 {man(table.incomeCap)} 이상이에요</p>}
-            {out.blockers.includes('property') && <p>재산이 {man(PROPERTY_LIMIT)} 이상이에요</p>}
-          </div>
-        </section>
-      ) : (
-        <section className="card result">
-          <h2 className="label">예상 수령액</h2>
-          <strong className="result-big">
-            {won(out.total)}
-            <span>원</span>
-          </strong>
-          {out.halved && (
-            <p className="result-halved">재산 {man(PROPERTY_HALVE_FROM)} 이상, 50%만 지급</p>
-          )}
-          <dl className="rows">
+      <main className="card">
+        {blocked ? (
+          <h2 className="no">근로장려금 대상이 아니에요</h2>
+        ) : (
+          <>
             {/* 자녀장려금이 없으면 근로장려금 = 예상 수령액이라 같은 숫자를 두 번 쓰지 않는다 */}
-            {out.childCredit > 0 && (
-              <>
-                <div className="row">
-                  <dt>근로장려금</dt>
-                  <dd>{won(out.eitc)}원</dd>
-                </div>
-                <div className="row">
-                  <dt>자녀장려금 {input.children}명</dt>
-                  <dd>{won(out.childCredit)}원</dd>
-                </div>
-              </>
-            )}
-            <div className="row">
-              <dt>
-                소득 {won(out.bestFrom / 10_000)}만~{man(out.bestTo)}
-              </dt>
-              <dd>최대 {man(out.maxPayout)}</dd>
-            </div>
-          </dl>
+            <h2 className="label">{out.childCredit > 0 ? '예상 수령액' : '예상 근로장려금'}</h2>
+            <strong className="big" style={{ '--em': textEm(total) } as CSSProperties}>
+              {total}
+            </strong>
+            {out.halved && <p className="halved">재산 {man(PROPERTY_HALVE_FROM)} 이상, 50%만 지급</p>}
+          </>
+        )}
+        <dl className="rows">
+          {out.blockers.includes('income') && <Row name="1년 소득">{man(table.incomeCap)} 이상</Row>}
+          {out.blockers.includes('property') && <Row name="재산">{man(PROPERTY_LIMIT)} 이상</Row>}
+          {out.childCredit > 0 && (
+            <>
+              <Row name="근로장려금">{won(out.eitc)}원</Row>
+              <Row name={`자녀장려금 ${input.children}명`}>{won(out.childCredit)}원</Row>
+            </>
+          )}
+          {next && (
+            <Row
+              name="신청 기간"
+              sub={splitLabel(next.label)[0]}
+              note={dday(next.applyFrom) > 0 ? `${dday(next.applyFrom)}일 뒤 시작` : `마감까지 ${next.d}일`}
+            >
+              {period(next.applyFrom, next.applyTo)}
+            </Row>
+          )}
+        </dl>
 
-          {/*
-            결과를 본 뒤의 2차 행동. 이전에는 결과 아래에 리워드 CTA밖에 없어서
-            사용자가 할 게 없었고, 전면광고를 걸 지점도 없었다.
-            전면광고는 여기서만 뜬다 — 결과는 이미 위에 전부 표시된 뒤다.
-          */}
+        {/*
+          결과를 본 뒤의 2차 행동. 이전에는 결과 아래에 리워드 CTA밖에 없어서
+          사용자가 할 게 없었고, 전면광고를 걸 지점도 없었다.
+          전면광고는 여기서만 뜬다 — 결과는 이미 위에 전부 표시된 뒤다.
+        */}
+        {!blocked && (
           <button
             type="button"
-            className="btn"
+            className="btn-primary"
             onClick={() => {
               copyText(
                 [
@@ -272,90 +264,95 @@ export function App() {
               bumpInterstitial(1);
             }}
           >
-            <Icon name={copied ? 'check' : 'copy'} size={18} />
-            {copied ? '복사했어요' : '결과 복사하기'}
+            <span aria-live="polite">{copied ? '복사했어요' : '결과 복사하기'}</span>
           </button>
-        </section>
-      )}
+        )}
 
-      {/*
-        알림 제안. 진입 직후가 아니라 **결과를 본 직후**에, 인라인으로, 거절 버튼과 함께 띄운다.
-        진입 직후 바텀시트는 심사 반려 사유이고, 알림 동의 요청도 거기에 포함된다.
-      */}
-      {/* 문구는 다음 반기신청 창구에서 만든다 — core/notifyNote.ts. 약속한 시각마다 콘솔 발송 예약이 필요하다(notify.ts). */}
-      {!notifyHidden && isNotifySupported() && nextHalf && (
-        <section className="card">
-          <div>
-            <h2 className="card-title">반기신청 때 알려드릴까요?</h2>
-            <p className="note">{notifyNote(nextHalf, new Date())}</p>
-          </div>
-          <div className="notify-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() =>
-                requestNotifyAgreement((result) => {
-                  setNotifyHidden(true);
-                  // 혜택탭 미션 「근로장려금 알림설정하기」 — 알림이 켜졌으면 5원, 받은 직후 리뷰 시트. 조건은 promo.ts
-                  notePromoAgreement(result);
-                })
-              }
-            >
-              알림 받기
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => setNotifyHidden(true)}>
-              괜찮아요
-            </button>
-          </div>
-        </section>
-      )}
+        {/*
+          알림 제안. 진입 직후가 아니라 **결과를 본 직후**에, 인라인으로, 거절 버튼과 함께 띄운다.
+          진입 직후 바텀시트는 심사 반려 사유이고, 알림 동의 요청도 거기에 포함된다.
+        */}
+        {/* 문구는 다음 반기신청 창구에서 만든다 — core/notifyNote.ts. 약속한 시각마다 콘솔 발송 예약이 필요하다(notify.ts). */}
+        {!notifyHidden && isNotifySupported() && nextHalf && (
+          <section className="line notify">
+            <Badge glyph="bell" />
+            <div>
+              <h2>반기신청 때 알려드릴까요?</h2>
+              <p className="note">{notifyNote(nextHalf, new Date())}</p>
+              <div className="notify-actions">
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() =>
+                    requestNotifyAgreement((result) => {
+                      setNotifyHidden(true);
+                      // 혜택탭 미션 「근로장려금 알림설정하기」 — 알림이 켜졌으면 5원, 받은 직후 리뷰 시트. 조건은 promo.ts
+                      notePromoAgreement(result);
+                    })
+                  }
+                >
+                  알림 받기
+                </button>
+                <button type="button" className="pill quiet" onClick={() => setNotifyHidden(true)}>
+                  괜찮아요
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
 
-      {canShowRewarded() && !bonus && (
-        <button className="bonus-cta" onClick={unlock} disabled={loading}>
-          {loading ? '광고 확인 중' : '광고 보고 전체 일정 보기'}
-        </button>
-      )}
-      {bonus && (
-        <section className="card">
-          <h2 className="card-title">전체 신청 일정</h2>
-          <ul className="list">
-            {SCHEDULE.map((s) => {
-              const [name, sub] = splitLabel(s.label);
-              return (
-                <li key={s.kind} className="evt">
-                  <h3 className="evt-title">{name}</h3>
-                  <p className="note">{sub}</p>
-                  <dl className="rows">
-                    <div className="row">
-                      <dt>신청</dt>
-                      <dd>{period(s.applyFrom, s.applyTo)}</dd>
-                    </div>
-                    <div className="row">
-                      <dt>지급</dt>
-                      <dd>{/^\d{4}-/.test(s.payBy) ? `${kdate(s.payBy)}까지` : s.payBy}</dd>
-                    </div>
-                  </dl>
-                  <p className="note">{s.note}</p>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+        {/* 받는 날(지급일)은 라이브 판부터 광고로 여는 일정 안에만 있다 — 잠그는 범위를 그대로 둔다 */}
+        {canShowRewarded() && !bonus && (
+          <button type="button" className="line" onClick={unlock} disabled={loading}>
+            <Badge glyph="calendar" />
+            <b>받는 날과 전체 일정</b>
+            <span className="pill">{loading ? '광고 확인 중' : '광고 보고 열기'}</span>
+          </button>
+        )}
+        {bonus && (
+          <section className="unlocked">
+            <h2>전체 신청 일정</h2>
+            <ul>
+              {SCHEDULE.map((s) => {
+                const [name, sub] = splitLabel(s.label);
+                return (
+                  <li key={s.kind} className="evt">
+                    <h3>{name}</h3>
+                    <p className="note">{sub}</p>
+                    <dl className="rows">
+                      <Row name="신청">{period(s.applyFrom, s.applyTo)}</Row>
+                      <Row name="받는 날">{/^\d{4}-/.test(s.payBy) ? `${kdate(s.payBy)}까지` : s.payBy}</Row>
+                    </dl>
+                    <p className="note">{s.note}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
 
-      <footer className="foot">
-        <p>2025년 귀속 국세청 산정식으로 낸 예상액이에요.</p>
-        <p>금액과 자격은 홈택스에서 확인해 주세요.</p>
-        <details>
-          <summary>계산 기준</summary>
-          <ul>
+        <details className="more">
+          <summary>자세히</summary>
+          <dl className="rows">
+            <Row name="가장 많이 받는 소득">
+              {won(out.bestFrom / 10_000)}만~{man(out.bestTo)}
+            </Row>
+            <Row name="최대 근로장려금">{man(out.maxPayout)}</Row>
+            <Row name="소득 상한">{man(table.incomeCap)} 미만</Row>
+            {next && <Row name="신청 대상">{splitLabel(next.label)[1]}</Row>}
+          </dl>
+          <ul className="basis">
             <li>실제 금액은 시행령의 구간별 산정표에 따라 다를 수 있어요.</li>
             <li>소득과 재산은 국세청이 확인한 자료를 따라요.</li>
             <li>반기신청은 근로소득만 있을 때 할 수 있어요.</li>
             <li>상반기분은 연간 산정액의 35%를 먼저 지급해요.</li>
           </ul>
         </details>
-      </footer>
+        <footer className="foot">
+          <p>2025년 귀속 국세청 산정식으로 낸 예상액이에요.</p>
+          <p>금액과 자격은 홈택스에서 확인해 주세요.</p>
+        </footer>
+      </main>
 
       {/* 배너는 sticky라 마지막에 와야 화면 하단에 붙는다 */}
       <BannerAd adGroupId={AD_GROUP_ID} />

@@ -1,150 +1,192 @@
-/**
- * 라이트 전용(토스 미니앱). 토큰 정본은 여기다.
- * 바탕 회색 위에 흰 면 하나씩 — 면 안에 또 상자를 넣지 않는다. 그림자·점선·그라데이션 장식 없음.
- * 파란색은 누르는 단추(알림 받기·광고 보고)에만 쓴다. 고른 값은 먹색.
- */
+/* 2026-12-23 문장형. 토큰 정본은 여기다. 라이트 전용(토스 미니앱). */
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
 :root {
-  --primary: #1971c2; /* 흰 글자 5.0:1 */
-  --primary-ink: #135692;
-  --primary-soft: #dcebfa;
-  --bg: #f2f4f6;
-  --card: #ffffff;
-  --fill: #eef0f3;
-  --line: #e3e7ec;
-  --text: #191f28;
-  --sub: #56606c;
+  --accent: #1971c2; /* 콘솔 아이콘의 파랑. 주 버튼, 문장 속 밑줄. 흰 글자 5.0:1 */
+  --accent-press: #135692;
+  --accent-soft: #e4effa; /* 줄 안의 작은 버튼 */
+  --accent-ink: #135692;
+  --ink: #17212c;
+  --sub: #576575;
+  --soft: #f0f4f8;
+  --line: #e6ebf1;
+  --faint: #8b98a7; /* 화살표, 빈칸 0 */
   --danger: #c92a2a;
+  --tint: #e6f0fa; /* 화면 바탕 */
+  --bg: #ffffff; /* 흰 묶음 */
+  --gap: 20px;
+  --maxw: 480px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { background: var(--bg); color: var(--text); }
+html { color-scheme: light; }
 body {
-  font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
-  font-size: 16px; line-height: 1.5; letter-spacing: -0.01em;
-  word-break: keep-all; text-wrap: pretty;
-  -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums;
+  background: var(--tint); color: var(--ink);
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', system-ui, sans-serif;
+  font-size: 16px; line-height: 1.5; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  word-break: keep-all; text-wrap-style: pretty;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
-button { font: inherit; letter-spacing: inherit; border: none; background: none; cursor: pointer; color: inherit; white-space: nowrap; }
-button:active { opacity: 0.85; }
-button:focus-visible, summary:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+button, input { font: inherit; letter-spacing: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
 ul { list-style: none; }
+svg { flex: none; display: block; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+h2 { font-size: 20px; font-weight: 700; line-height: 1.35; letter-spacing: -0.03em; }
+small { display: block; font-size: 14px; font-weight: 500; line-height: 1.4; color: var(--sub); }
+.note { font-size: 14px; color: var(--sub); text-wrap-style: balance; }
 
 /* min-height가 있어야 배너(sticky)가 짧은 화면에서도 하단까지 밀려난다 */
-.app {
-  max-width: 480px; margin: 0 auto; min-height: 100dvh;
-  padding: 12px 16px 40px;
-  display: flex; flex-direction: column; gap: 12px;
+.app { max-width: var(--maxw); min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
+
+/* ---------- 문장 ---------- */
+.head { padding: 12px calc(var(--gap) + 4px) 22px; }
+/* 그림은 띄워서 첫 두 줄만 비켜 간다. 값이 길면 글이 알아서 다음 줄로 간다 */
+.head img { float: right; width: 96px; height: 96px; margin: 0 0 -16px 8px; }
+.head h1 { font-size: 28px; font-weight: 700; line-height: 1.5; letter-spacing: -0.035em; font-variant-numeric: normal; }
+.head h1 > span { display: block; }
+.group { display: inline-block; max-width: 100%; }
+.val {
+  position: relative; line-height: 1.3; font-weight: 700; text-align: left; border-bottom: 3px solid var(--accent);
+  white-space: normal; overflow-wrap: anywhere;
 }
+.val::after { content: ''; position: absolute; inset: -4px 0 -8px; } /* 손가락이 닿는 높이를 넓힌다 */
+.val:active { background: #cfe2f5; }
 
-.label { font-size: 15px; font-weight: 600; color: var(--sub); }
-.note { font-size: 14px; color: var(--sub); }
-.note, .foot li { text-wrap: balance; }
-
-/* ── 다음 신청 ── */
-.hero { padding: 0 4px 4px; display: flex; flex-direction: column; }
-.hero-dday { font-size: 30px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; white-space: nowrap; }
-.hero-date { font-size: 17px; font-weight: 600; margin-top: 2px; }
-.hero-meta { display: flex; flex-wrap: wrap; column-gap: 4px; font-size: 14px; color: var(--sub); }
-.hero-meta span { white-space: nowrap; }
-
-.card {
-  background: var(--card); border-radius: 20px;
-  padding: 18px 16px; display: flex; flex-direction: column; gap: 18px;
+/* ---------- 흰 묶음 ---------- */
+.card { flex: 1; margin: 0 var(--gap); padding: 20px var(--gap) 0; background: var(--bg); border-radius: 24px 24px 0 0; }
+.label { font-size: 15px; font-weight: 500; line-height: 1.5; letter-spacing: -0.02em; color: var(--sub); }
+.big {
+  /* --em: 글자 폭 합계(textEm). 화면 폭을 넘지 않는 가장 큰 크기 */
+  display: block; font-size: min(32px, calc((min(100vw, var(--maxw)) - var(--gap) * 4) / var(--em)));
+  font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; font-variant-numeric: normal; white-space: nowrap;
 }
-.card-title { font-size: 20px; font-weight: 700; line-height: 1.35; }
+.halved { font-size: 15px; font-weight: 600; color: var(--danger); }
+.no { font-size: 24px; }
+.rows { margin-top: 6px; }
+.rows > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
+.rows dt { font-weight: 500; color: var(--sub); white-space: nowrap; }
+.rows dd { font-size: 17px; font-weight: 650; line-height: 1.4; text-align: right; white-space: nowrap; }
+.rows > div:has(small) { min-height: 60px; }
 
-/* ── 입력 ── */
-.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.field .field { gap: 0; }
-label.field { gap: 0; }
-.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.field-wrap { display: flex; align-items: center; border-bottom: 2px solid var(--line); }
-.field-wrap:focus-within { border-color: var(--text); }
-.field-input {
-  /* min-width:0 이 없으면 입력칸이 내재 폭을 고집해 좁은 화면에서 밖으로 밀려난다 */
-  flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 0; background: none;
-  font: inherit; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--text);
-  outline: none; /* 초점은 .field-wrap:focus-within 밑줄로 보인다 */
+/* ---------- 버튼과 줄 ---------- */
+.btn-primary {
+  display: block; width: 100%; min-height: 54px; margin: 10px 0 8px; border-radius: 27px;
+  background: var(--accent); color: #fff; font-size: 17px; font-weight: 700;
 }
-.field-input::placeholder { color: var(--sub); }
-.suffix { font-size: 17px; font-weight: 600; color: var(--sub); pointer-events: none; }
+.btn-primary:active { background: var(--accent-press); }
+.line { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; text-align: left; }
+.line b { flex: 1; min-width: 0; font-weight: 650; white-space: normal; text-wrap-style: balance; }
+.line:disabled { cursor: default; }
+.badge {
+  width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--soft); color: var(--accent);
+  display: grid; place-items: center;
+}
+.pill {
+  position: relative; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink);
+  display: grid; place-items: center; font-size: 14px; font-weight: 700;
+}
+button.pill::after { content: ''; position: absolute; inset: -4px 0; }
+.pill.quiet { background: none; color: var(--sub); font-weight: 600; }
+button.pill:active, .line:active > .pill { background: #cfe2f5; }
+.line:disabled > .pill { background: var(--soft); color: var(--sub); }
 
-.chips { display: flex; gap: 6px; }
-.chip {
-  flex: 1 1 0; min-width: 0; min-height: 46px; border-radius: 12px;
-  font-size: 15px; font-weight: 600; color: var(--sub); background: var(--fill);
-}
-.chip.on { background: var(--text); color: #fff; }
+.notify { align-items: flex-start; padding: 10px 0 6px; }
+.notify > div { flex: 1; min-width: 0; }
+.notify h2 { font-size: 16px; font-weight: 650; line-height: 1.5; letter-spacing: -0.02em; }
+.notify-actions { display: flex; gap: 4px; margin-top: 8px; padding-bottom: 4px; }
 
-.slider {
-  -webkit-appearance: none; appearance: none; width: 100%; height: 32px;
-  background: none; outline: none;
+/* ---------- 광고로 연 일정 ---------- */
+.unlocked { margin-top: 10px; padding: 18px 0 4px; border: solid var(--line); border-width: 1px 0; }
+.evt { padding: 14px 0; }
+.evt h3 { font-size: 17px; font-weight: 700; line-height: 1.4; }
+.evt .rows { margin: 4px 0; }
+.evt .rows > div { min-height: 32px; }
+.evt .rows dd { font-size: 16px; }
+
+/* ---------- 자세히와 기준 ---------- */
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.more > summary {
+  display: flex; align-items: center; justify-content: space-between; min-height: 54px; font-weight: 600; color: var(--sub);
 }
-.slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--line); }
+.more > summary::after {
+  content: ''; width: 8px; height: 8px; margin-right: 4px; flex: none; border: solid var(--faint); border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.more[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.more .rows { margin-top: 0; }
+.basis { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 12px; font-size: 14px; color: var(--sub); }
+.basis li { text-wrap-style: balance; }
+.foot { padding: 8px 0 24px; font-size: 13px; color: var(--sub); }
+
+/* ---------- 입력창(아래에서 올라온다) ---------- */
+.dim {
+  position: fixed; inset: 0; z-index: 50; background: rgba(16, 26, 38, 0.45);
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: center; animation: dim 0.18s ease-out;
+}
+.dim-close { position: absolute; inset: 0; cursor: default; }
+.sheet {
+  position: relative; width: 100%; max-width: var(--maxw); max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 28px 28px 0 0; background: var(--bg);
+  padding: 28px 24px calc(12px + env(safe-area-inset-bottom, 0px)); animation: rise 0.24s ease-out;
+}
+.sheet:focus { outline: none; box-shadow: none; }
+@keyframes dim { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(40%); } }
+@media (prefers-reduced-motion: reduce) { .dim, .sheet { animation: none; } }
+.ask-box {
+  display: flex; align-items: center; gap: 2px; margin: 12px 0 16px; border-bottom: 3px solid var(--accent); cursor: text;
+  font-size: min(34px, calc((min(100vw, var(--maxw)) - 56px) / var(--em))); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: normal;
+}
+.ask-input { width: var(--w); min-width: 0; height: 60px; border: 0; background: none; }
+/* 되는 브라우저에서는 글자 폭에 딱 맞춰 «원» 이 붙는다. 안 되면 --w 어림값 */
+@supports (field-sizing: content) { .ask-input { field-sizing: content; width: auto; min-width: 1ch; max-width: calc(100% - 1em); } }
+.ask-input:focus-visible { outline-color: transparent; } /* 초점은 밑줄 색으로 보인다 */
+.ask-box:focus-within { border-color: var(--accent-press); }
+.ask-input::placeholder { color: var(--faint); }
+.picks { margin: 8px 0; }
+.pick {
+  width: 100%; min-height: 60px; padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  font-size: 18px; font-weight: 550; text-align: left; white-space: normal;
+}
+.pick small { text-wrap-style: balance; }
+.pick[aria-checked='true'] { font-weight: 700; }
+.pick svg { color: var(--accent); }
+
+/* 손가락이 닿는 높이는 44px, 눈에 보이는 트랙은 6px. --fill 은 NumVal 이 넘긴다 */
+.slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin-bottom: 12px; background: transparent; }
+.slider::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--line) var(--fill, 0%));
+}
 .slider::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+.slider::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%;
-  background: var(--text); border: 3px solid #fff;
+  background: var(--bg); border: 0; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
 }
-.slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--text); border: 3px solid #fff; }
-.slider:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 16px; }
-
-/* ── 결과: 이 화면의 주인공 ── */
-.result { gap: 0; }
-.result-big { font-size: 44px; font-weight: 800; line-height: 1.25; letter-spacing: -0.03em; white-space: nowrap; }
-.result-big span { font-size: 28px; font-weight: 700; margin-left: 2px; }
-.result-halved { margin-top: 4px; font-size: 15px; font-weight: 600; color: var(--danger); }
-.result-no { font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
-.reasons { margin-top: 6px; color: var(--sub); }
-.result .rows { margin: 12px 0 16px; }
-
-.rows { display: flex; flex-direction: column; gap: 8px; }
-.row { display: flex; justify-content: space-between; gap: 8px; }
-.row dt { color: var(--sub); white-space: nowrap; }
-.row dd { font-weight: 600; text-align: right; white-space: nowrap; }
-
-/* ── 단추 ── */
-.btn, .btn-primary, .btn-ghost, .bonus-cta { min-height: 52px; border-radius: 14px; font-weight: 700; }
-.btn {
-  width: 100%; background: var(--fill);
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-}
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-ghost { background: var(--fill); color: var(--sub); }
-.notify-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
-
-/* 리워드: 핵심 기능은 잠그지 않는다. 덤에만 */
-.bonus-cta { width: 100%; min-height: 56px; font-size: 17px; background: var(--primary-soft); color: var(--primary-ink); }
-.bonus-cta:disabled { opacity: 0.5; }
-
-/* ── 전체 일정 ── */
-.evt { display: flex; flex-direction: column; gap: 2px; }
-.evt + .evt { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px; }
-.evt-title { font-size: 17px; font-weight: 700; }
-.evt .rows { gap: 4px; margin: 6px 0; }
-
-/* ── 맨 아래 기준 ── */
-.foot { padding: 8px 4px 20px; font-size: 14px; color: var(--sub); }
-.foot summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
-.foot summary::-webkit-details-marker { display: none; }
-.foot ul { display: flex; flex-direction: column; gap: 6px; }
+.slider::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--bg); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.28); }
 
 /**
- * 하단 배너 — sticky는 요소를 붙잡아 둘 뿐 밀어내지 못한다.
- * 콘텐츠가 한 화면보다 짧으면 배너가 화면 중간에 남는다(실측 56px 뜸).
- * margin-top:auto가 .app의 남은 공간을 먹어 바닥까지 민다.
- * 좌우 -16px / 아래 -40px은 .app 패딩 상쇄용 — 없으면 스크롤 끝에서 위에 멈춘다.
+ * 하단 배너 — sticky는 요소를 붙잡아 둘 뿐 밀어내지 못한다. 위의 .card 가 flex:1 로 남은 공간을 먹어 바닥까지 민다.
  * 안쪽 좌우 20px 은 그대로 둔다 — 광고 자리 폭이 예전과 같아야 한다.
  * 조상에 overflow-x:hidden이 있으면 sticky가 죽으니 넣지 말 것.
  */
 .ad-banner {
   position: sticky; bottom: 0; z-index: 20;
   display: flex; flex-direction: column; align-items: center;
-  margin: auto -16px -40px;
   padding: 6px 20px calc(6px + env(safe-area-inset-bottom, 0px));
   background: var(--bg); border-top: 1px solid var(--line);
 }
 .ad-banner-label { font-size: 13px; line-height: 18px; color: var(--sub); }
+
+@media (max-width: 380px) {
+  .head h1 { font-size: 26px; }
+  .head img { width: 84px; height: 84px; margin-bottom: -10px; }
+}
+@media (max-width: 350px) {
+  :root { --gap: 16px; }
+  .head h1 { font-size: 24px; }
+  .head img { width: 76px; height: 76px; margin: 0 0 -8px 4px; }
+}

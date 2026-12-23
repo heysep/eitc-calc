@@ -1,5 +1,5 @@
 // 캡처·점검이 함께 쓰는 화면 상태
-import { tap } from './lib.mjs';
+import { openVal, tap } from './lib.mjs';
 const inp = (household, income, property, children) => JSON.stringify({ household, income, property, children });
 export const STATES = {
   '1-first': {},
@@ -11,6 +11,14 @@ export const STATES = {
   '7-copied': { act: (p) => tap(p, '복사') },
   '8-notify-closed': { act: (p) => tap(p, '괜찮아요') },
   '11-basis-open': { act: (p) => p.evaluate(() => document.querySelector('summary')?.click()) },
+  '12-sheet-household': { act: (p) => openVal(p, '가구 유형') },
+  '13-sheet-income': { act: (p) => openVal(p, '1년 소득') },
+  '14-sheet-property': { act: (p) => openVal(p, '가구원 재산') },
+  '15-sheet-children': { act: (p) => openVal(p, '부양자녀') },
+  '16-zero': { saved: inp('single', 0, 0, 0) },
+  '17-huge': { saved: inp('singleEarner', 999_999_999_999, 999_999_999_999, 4) },
+  '18-huge-sheet': { saved: inp('singleEarner', 999_999_999_999, 999_999_999_999, 4), act: (p) => openVal(p, '1년 소득') },
+  '19-odd-won': { saved: inp('dualEarner', 23_456_789, 187_654_321, 3) },
   '9-outside-toss': { qa: { ads: false, notify: false, promo: false, review: false } },
   '10-in-window': { now: '2027-03-05T10:00:00+09:00' },
 };

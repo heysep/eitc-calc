@@ -7,8 +7,11 @@ export function man(n: number): string {
   const eok = Math.floor(total / 10_000);
   const rest = total % 10_000;
   if (eok === 0) return `${won(rest)}만원`;
-  return rest === 0 ? `${eok}억원` : `${eok}억 ${won(rest)}만원`;
+  return rest === 0 ? `${won(eok)}억원` : `${won(eok)}억 ${won(rest)}만원`;
 }
+
+/** 문장 속 입력값 — 만원으로 떨어지면 «2,000만원», 아니면 반올림하지 않고 «12,345,678원» */
+export const amount = (n: number) => (n >= 10_000 && n % 10_000 === 0 ? man(n) : `${won(n)}원`);
 
 /** '2027-06-30' → 2027년 6월 30일 */
 export function kdate(iso: string): string {

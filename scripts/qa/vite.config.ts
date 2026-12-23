@@ -8,5 +8,5 @@ export default defineConfig({
   cacheDir: 'node_modules/.vite-qa',
   plugins: [react()],
   resolve: { alias: [{ find: /^@apps-in-toss\/web-framework$/, replacement: fileURLToPath(new URL('./toss-mock.js', import.meta.url)) }] },
-  server: { port: 4626, strictPort: true, host: '127.0.0.1' },
+  server: { port: 4741, strictPort: true, host: '127.0.0.1' },
 });
