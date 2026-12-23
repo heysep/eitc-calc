@@ -26,12 +26,6 @@ export function daysUntil(iso: string, now: Date): number {
   return Math.round((local(iso).getTime() - today.getTime()) / 86_400_000);
 }
 
-/** '2027-03-01' → 올해면 「3월 1일」, 다른 해면 「2027년 3월 1일」 */
-function md(iso: string, now: Date, withYear = true): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return `${withYear && y !== now.getFullYear() ? `${y}년 ` : ''}${m}월 ${d}일`;
-}
-
 /** 아직 끝나지 않은 반기신청 창구 중 가장 가까운 것. 없으면 null — 카드를 숨긴다. */
 export function nextSemiannual<T extends Window>(schedule: readonly T[], now: Date): T | null {
   const open = schedule
@@ -40,14 +34,8 @@ export function nextSemiannual<T extends Window>(schedule: readonly T[], now: Da
   return open[0] ?? null;
 }
 
+/** 알림이 오는 때만 쓴다 — 기간은 화면 맨 위에 이미 있다. */
 export function notifyNote(next: Window, now: Date): string {
-  const name = next.label.replace(/\s*\(.*\)$/, '');
-  const sameMonth = next.applyFrom.slice(0, 7) === next.applyTo.slice(0, 7);
-  const end = sameMonth ? `${Number(next.applyTo.slice(8))}일` : md(next.applyTo, now, false);
-  if (daysUntil(next.applyFrom, now) > 0) {
-    return `${name} 기간은 ${md(next.applyFrom, now)}부터 ${end}까지예요. 시작하는 날, 마감 사흘 전, 마감 당일 오전 9시에 토스 알림으로 알려드릴게요.`;
-  }
-  const left = daysUntil(next.applyTo, now);
-  const when = left > 3 ? '마감 사흘 전과 마감 당일 오전 9시에' : '마감 당일 오전 9시에';
-  return `지금 ${name} 기간이에요(${md(next.applyTo, now, false)} 마감). ${when} 토스 알림으로 알려드릴게요.`;
+  if (daysUntil(next.applyFrom, now) > 0) return '시작하는 날, 마감 사흘 전, 마감 당일 오전 9시';
+  return daysUntil(next.applyTo, now) > 3 ? '마감 사흘 전, 마감 당일 오전 9시' : '마감 당일 오전 9시';
 }

@@ -1,0 +1,117 @@
+{
+ "trace": {
+  "entry": [
+   "banner.init",
+   "banner.attach {\"id\":\"ait.v2.live.99a0ad9284c84b79\",\"theme\":\"light\"}"
+  ],
+  "edits3_before8s": [],
+  "edit_after8s": [
+   "full.load {\"adGroupId\":\"ait.v2.live.6af602ed764642e7\"}",
+   "full.show {\"adGroupId\":\"ait.v2.live.6af602ed764642e7\"}"
+  ],
+  "more_edits": [
+   "full.load {\"adGroupId\":\"ait.v2.live.6af602ed764642e7\"}",
+   "full.show {\"adGroupId\":\"ait.v2.live.6af602ed764642e7\"}"
+  ],
+  "copy_before8s": [],
+  "copy_after8s": [
+   "full.load {\"adGroupId\":\"ait.v2.live.6af602ed764642e7\"}",
+   "full.show {\"adGroupId\":\"ait.v2.live.6af602ed764642e7\"}"
+  ],
+  "copied": "예상 수령액 2,900,000원\n근로장려금 1,900,000원 · 자녀장려금 1,000,000원\n홑벌이가구 기준\n토스에서 '근로장려금 계산기' 검색",
+  "locked": {
+   "rows": 0,
+   "ad": true
+  },
+  "unlocked": {
+   "rows": 5,
+   "ad": false
+  },
+  "reward_calls": [
+   "reward.load {\"adGroupId\":\"ait.v2.live.93cd8befe7844e4a\"}",
+   "reward.show {\"adGroupId\":\"ait.v2.live.93cd8befe7844e4a\"}"
+  ],
+  "reward_dismissed": {
+   "rows": 0,
+   "ad": true
+  },
+  "outside": {
+   "rows": 0,
+   "ad": false,
+   "calls": []
+  },
+  "notify_calls": [
+   "notify.request {\"templateCode\":\"eitc-h2-2027-close\"}",
+   "promo.grant {\"promotionCode\":\"01M93GGRZF9TGCVR071Z5BARE8\",\"amount\":5}"
+  ],
+  "notify_store": [
+   [
+    "eitc.promo.01M93GGRZF9TGCVR071Z5BARE8",
+    "ended"
+   ]
+  ],
+  "saved_view": {
+   "fields": [
+    "25,300,000",
+    "25300000",
+    "180,000,000"
+   ],
+   "on": [
+    "맞벌이가구",
+    "2명"
+   ]
+  },
+  "saved_total": "2,139,443원",
+  "saved_kept": true,
+  "saved_after_edit": "{\"household\":\"singleEarner\",\"income\":25300000,\"property\":180000000,\"children\":2}",
+  "questions": [
+   "단독가구",
+   "홑벌이가구",
+   "맞벌이가구",
+   "총급여액등",
+   "총급여액등 조절",
+   "재산 합계",
+   "0명",
+   "1명",
+   "2명",
+   "3명",
+   "4명"
+  ]
+ },
+ "pos": {
+  "320": {
+   "복사": {
+    "top": 1199,
+    "h": 48,
+    "w": 242
+   },
+   "알림 받기": {
+    "top": 1427,
+    "h": 48,
+    "w": 156
+   },
+   "광고 보고": {
+    "top": 1508,
+    "h": 48,
+    "w": 280
+   }
+  },
+  "390": {
+   "복사": {
+    "top": 1032,
+    "h": 48,
+    "w": 312
+   },
+   "알림 받기": {
+    "top": 1240,
+    "h": 48,
+    "w": 203
+   },
+   "광고 보고": {
+    "top": 1321,
+    "h": 48,
+    "w": 350
+   }
+  }
+ }
+}

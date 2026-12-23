@@ -3,20 +3,17 @@ import { BannerAd } from './ads/BannerAd';
 import { AD_GROUP_ID } from './ads/config';
 import { bumpInterstitial, bumpInterstitialSettled } from './ads/interstitial';
 import { canShowRewarded, showRewarded } from './ads/rewarded';
-import { CrossPromo } from './components/CrossPromo';
 import { Icon } from './components/icons';
 import { copyText } from './share';
 import { isNotifySupported, requestNotifyAgreement } from './notify';
 import { maybeAskReviewSettled, noteRewardedClosed } from './review';
 import { notePromoAgreement } from './promo';
 import { nextSemiannual, notifyNote } from './core/notifyNote';
+import { kdate, man, period, splitLabel, won } from './core/format';
 import { HOUSEHOLD_HELP, HOUSEHOLD_LABEL, calc, type Input } from './core/calc';
 import { EITC, PROPERTY_HALVE_FROM, PROPERTY_LIMIT, SCHEDULE, type Household } from './core/eitc';
 
 const KEY = 'eitc.input.v1';
-const won = (n: number) => n.toLocaleString('ko-KR');
-/** 만원 단위로 짧게 — 22,000,000 → 2,200만원 */
-const man = (n: number) => `${won(Math.round(n / 10_000))}만원`;
 
 function load(): Input | null {
   try {
@@ -109,75 +106,77 @@ export function App() {
 
   return (
     <div className="app">
-      <header>
-        <h1 className="hdr-title">근로장려금 계산기</h1>
-        <p className="hdr-sub">가구 유형과 소득만 넣으면 예상 수령액을 알려드려요.</p>
+      <header className="hero">
+        <h1 className="label">{next ? '근로장려금 신청' : '근로장려금 계산기'}</h1>
+        {next && (
+          <>
+            <strong className="hero-dday">
+              {dday(next.applyFrom) > 0 ? `${dday(next.applyFrom)}일 뒤 시작` : `마감까지 ${next.d}일`}
+            </strong>
+            <span className="hero-date">{period(next.applyFrom, next.applyTo)}</span>
+            <span className="hero-meta">
+              <span>{splitLabel(next.label)[0]},</span>
+              <span>{splitLabel(next.label)[1]}</span>
+            </span>
+          </>
+        )}
       </header>
 
-      {next && (
-        <section className="hero">
-          <span className="hero-cap">다음 신청 기간</span>
-          <span className="hero-title">{next.label}</span>
-          <span className="hero-dday">
-            {dday(next.applyFrom) > 0 ? `${dday(next.applyFrom)}일 뒤 시작` : `마감까지 ${next.d}일`}
-          </span>
-          <span className="hero-meta">
-            {next.applyFrom.replace(/-/g, '.')} ~ {next.applyTo.replace(/-/g, '.')}
-          </span>
-        </section>
-      )}
-
-      <section className="panel">
-        <h2 className="panel-title">가구 유형</h2>
-        <div className="chips">
-          {HOUSEHOLDS.map((h) => (
-            <button
-              key={h}
-              className={`chip${input.household === h ? ' on' : ''}`}
-              onClick={() => patch({ household: h })}
-              aria-pressed={input.household === h}
-            >
-              {HOUSEHOLD_LABEL[h]}
-            </button>
-          ))}
+      <section className="card">
+        <div className="field">
+          <h2 className="label">가구 유형</h2>
+          <div className="chips">
+            {HOUSEHOLDS.map((h) => (
+              <button
+                key={h}
+                className={`chip${input.household === h ? ' on' : ''}`}
+                onClick={() => patch({ household: h })}
+                aria-pressed={input.household === h}
+              >
+                {HOUSEHOLD_LABEL[h]}
+              </button>
+            ))}
+          </div>
+          <p className="note">{HOUSEHOLD_HELP[input.household]}</p>
         </div>
-        <p className="note">{HOUSEHOLD_HELP[input.household]}</p>
-        <p className="disclaimer">
-          소득 상한 {man(table.incomeCap)} 미만 · 최대 {man(table.maxPayout)}
-        </p>
-      </section>
 
-      <section className="panel">
+        <div className="field">
+          <label className="field">
+            <span className="field-head">
+              <span className="label">연간 총급여액등</span>
+              <span className="note">상한 {man(table.incomeCap)}</span>
+            </span>
+            <span className="field-wrap">
+              <input
+                className="field-input"
+                inputMode="numeric"
+                placeholder="0"
+                value={input.income === 0 ? '' : won(input.income)}
+                onChange={(e) => patch({ income: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
+                aria-label="총급여액등"
+              />
+              <span className="suffix">원</span>
+            </span>
+          </label>
+          <input
+            className="slider"
+            type="range"
+            min={0}
+            max={table.incomeCap}
+            step={100_000}
+            value={Math.min(input.income, table.incomeCap)}
+            onChange={(e) => patch({ income: Number(e.target.value) })}
+            aria-label="총급여액등 조절"
+          />
+        </div>
+
         <label className="field">
-          <span className="field-label">총급여액등 (연간)</span>
+          <span className="label">가구원 재산 합계</span>
           <span className="field-wrap">
             <input
               className="field-input"
               inputMode="numeric"
-              value={input.income === 0 ? '' : won(input.income)}
-              onChange={(e) => patch({ income: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })}
-              aria-label="총급여액등"
-            />
-            <span className="suffix">원</span>
-          </span>
-        </label>
-        <input
-          className="slider"
-          type="range"
-          min={0}
-          max={table.incomeCap}
-          step={100_000}
-          value={Math.min(input.income, table.incomeCap)}
-          onChange={(e) => patch({ income: Number(e.target.value) })}
-          aria-label="총급여액등 조절"
-        />
-
-        <label className="field">
-          <span className="field-label">가구원 재산 합계</span>
-          <span className="field-wrap">
-            <input
-              className="field-input"
-              inputMode="numeric"
+              placeholder="0"
               value={input.property === 0 ? '' : won(input.property)}
               onChange={(e) =>
                 patch({ property: Number(e.target.value.replace(/[^0-9]/g, '')) || 0 })
@@ -190,13 +189,14 @@ export function App() {
 
         {input.household !== 'single' && (
           <div className="field">
-            <span className="field-label">부양자녀 수</span>
+            <span className="label">부양자녀 수</span>
             <div className="chips">
               {[0, 1, 2, 3, 4].map((c) => (
                 <button
                   key={c}
                   className={`chip${input.children === c ? ' on' : ''}`}
                   onClick={() => patch({ children: c })}
+                  aria-pressed={input.children === c}
                 >
                   {c}명
                 </button>
@@ -207,48 +207,44 @@ export function App() {
       </section>
 
       {out.blockers.length > 0 ? (
-        <section className="panel warn">
-          <h2 className="panel-title">지금 조건으로는 대상이 아니에요</h2>
-          {out.blockers.includes('income') && (
-            <p className="note">
-              총급여액등이 {HOUSEHOLD_LABEL[input.household]} 상한인 {man(table.incomeCap)}{' '}
-              이상이에요.
-            </p>
-          )}
-          {out.blockers.includes('property') && (
-            <p className="note">
-              가구원 재산 합계가 {man(PROPERTY_LIMIT)} 이상이면 지급되지 않아요.
-            </p>
-          )}
+        <section className="card result">
+          <h2 className="result-no">근로장려금 대상이 아니에요</h2>
+          <div className="reasons">
+            {out.blockers.includes('income') && <p>총급여액등이 {man(table.incomeCap)} 이상이에요</p>}
+            {out.blockers.includes('property') && <p>재산이 {man(PROPERTY_LIMIT)} 이상이에요</p>}
+          </div>
         </section>
       ) : (
-        <section className="panel">
-          <div className="result">
-            <span className="result-title">예상 수령액</span>
-            <span className="result-big">{won(out.total)}원</span>
-            <div className="result-rows">
-              <div className="result-row">
-                <span>근로장려금</span>
-                <span>{won(out.eitc)}원</span>
-              </div>
-              {out.childCredit > 0 && (
-                <div className="result-row">
-                  <span>자녀장려금 {input.children}명</span>
-                  <span>{won(out.childCredit)}원</span>
-                </div>
-              )}
-            </div>
-          </div>
+        <section className="card result">
+          <h2 className="label">예상 수령액</h2>
+          <strong className="result-big">
+            {won(out.total)}
+            <span>원</span>
+          </strong>
           {out.halved && (
-            <p className="note" style={{ color: 'var(--danger)' }}>
-              재산이 {man(PROPERTY_HALVE_FROM)} 이상 {man(PROPERTY_LIMIT)} 미만이라 산정액의
-              50%만 지급돼요.
-            </p>
+            <p className="result-halved">재산 {man(PROPERTY_HALVE_FROM)} 이상, 50%만 지급</p>
           )}
-          <p className="note">
-            총급여액등이 {man(out.bestFrom)}~{man(out.bestTo)}일 때 최대 {man(out.maxPayout)}을
-            받아요. 그보다 적어도, 많아도 금액이 줄어듭니다.
-          </p>
+          <dl className="rows">
+            {/* 자녀장려금이 없으면 근로장려금 = 예상 수령액이라 같은 숫자를 두 번 쓰지 않는다 */}
+            {out.childCredit > 0 && (
+              <>
+                <div className="row">
+                  <dt>근로장려금</dt>
+                  <dd>{won(out.eitc)}원</dd>
+                </div>
+                <div className="row">
+                  <dt>자녀장려금 {input.children}명</dt>
+                  <dd>{won(out.childCredit)}원</dd>
+                </div>
+              </>
+            )}
+            <div className="row">
+              <dt>
+                소득 {won(out.bestFrom / 10_000)}만~{man(out.bestTo)}
+              </dt>
+              <dd>최대 {man(out.maxPayout)}</dd>
+            </div>
+          </dl>
 
           {/*
             결과를 본 뒤의 2차 행동. 이전에는 결과 아래에 리워드 CTA밖에 없어서
@@ -288,9 +284,11 @@ export function App() {
       */}
       {/* 문구는 다음 반기신청 창구에서 만든다 — core/notifyNote.ts. 약속한 시각마다 콘솔 발송 예약이 필요하다(notify.ts). */}
       {!notifyHidden && isNotifySupported() && nextHalf && (
-        <section className="panel">
-          <h2 className="panel-title">신청 기간에 알려드릴까요?</h2>
-          <p className="note">{notifyNote(nextHalf, new Date())}</p>
+        <section className="card">
+          <div>
+            <h2 className="card-title">반기신청 때 알려드릴까요?</h2>
+            <p className="note">{notifyNote(nextHalf, new Date())}</p>
+          </div>
           <div className="notify-actions">
             <button
               type="button"
@@ -314,43 +312,50 @@ export function App() {
 
       {canShowRewarded() && !bonus && (
         <button className="bonus-cta" onClick={unlock} disabled={loading}>
-          {loading ? '광고 확인 중' : '광고 보고 신청 창구 전체 일정 보기'}
+          {loading ? '광고 확인 중' : '광고 보고 전체 일정 보기'}
         </button>
       )}
       {bonus && (
-        <section className="panel">
-          <h2 className="panel-title">신청 창구 전체</h2>
+        <section className="card">
+          <h2 className="card-title">전체 신청 일정</h2>
           <ul className="list">
-            {SCHEDULE.map((s) => (
-              <li key={s.kind} className="evt">
-                <div className="evt-head">
-                  <span className="evt-title">{s.label}</span>
-                </div>
-                <span className="evt-date">
-                  {s.applyFrom.replace(/-/g, '.')} ~ {s.applyTo.replace(/-/g, '.')} · 지급 {s.payBy}
-                </span>
-                <p className="evt-what">{s.note}</p>
-              </li>
-            ))}
+            {SCHEDULE.map((s) => {
+              const [name, sub] = splitLabel(s.label);
+              return (
+                <li key={s.kind} className="evt">
+                  <h3 className="evt-title">{name}</h3>
+                  <p className="note">{sub}</p>
+                  <dl className="rows">
+                    <div className="row">
+                      <dt>신청</dt>
+                      <dd>{period(s.applyFrom, s.applyTo)}</dd>
+                    </div>
+                    <div className="row">
+                      <dt>지급</dt>
+                      <dd>{/^\d{4}-/.test(s.payBy) ? `${kdate(s.payBy)}까지` : s.payBy}</dd>
+                    </div>
+                  </dl>
+                  <p className="note">{s.note}</p>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
 
-      <CrossPromo
-        items={[
-          { appName: 'mynetpay', label: '내 연봉 실수령액 확인하기' },
-          { appName: 'jeokgeummate', label: '적금 만기에 얼마 받는지 보기' },
-          { appName: 'taxcalendar', label: '다가오는 세금 납부일 보기' },
-          { appName: 'dividendcalendar', label: '배당금 입금일 확인하기' },
-        ]}
-      />
-
-      <p className="disclaimer">
-        국세청이 공개한 산정식으로 계산한 <b>예상액</b>이에요. 실제 결정액은 시행령 별표의
-        구간별 산정표를 적용해 이 값과 다를 수 있고, 소득·재산 자료도 국세청 확인 기준을
-        따릅니다. 반기신청은 근로소득만 있는 경우에만 가능하고, 상반기분은 연간 산정액의
-        35%가 먼저 지급돼요. 정확한 금액과 자격은 홈택스에서 확인해 주세요.
-      </p>
+      <footer className="foot">
+        <p>2025년 귀속 국세청 산정식으로 낸 예상액이에요.</p>
+        <p>금액과 자격은 홈택스에서 확인해 주세요.</p>
+        <details>
+          <summary>계산 기준</summary>
+          <ul>
+            <li>실제 금액은 시행령의 구간별 산정표에 따라 다를 수 있어요.</li>
+            <li>소득과 재산은 국세청이 확인한 자료를 따라요.</li>
+            <li>반기신청은 근로소득만 있을 때 할 수 있어요.</li>
+            <li>상반기분은 연간 산정액의 35%를 먼저 지급해요.</li>
+          </ul>
+        </details>
+      </footer>
 
       {/* 배너는 sticky라 마지막에 와야 화면 하단에 붙는다 */}
       <BannerAd adGroupId={AD_GROUP_ID} />
